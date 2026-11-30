@@ -15,6 +15,8 @@ export const ICON_DATA_URL: string;
 export const STORE_SHOTS: readonly StoreShot[];
 export const PROMO_FILE: string;
 export const PROMO_TAGLINE: string;
+export const BUSYWORK: readonly string[];
+export const POST_PANEL_MAX: number;
 
 export function glassBackground(variant: GlowVariant): string;
 
@@ -28,3 +30,9 @@ export function storeFrame(args: {
 }): string;
 
 export function promoTile(): string;
+
+export function postScene(args: { src: string }): string;
+
+export function ogCard(): string;
+
+export function panelOnly(args: { src: string }): string;

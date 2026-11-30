@@ -1,6 +1,7 @@
 // Launch images, rendered around the real side panel and welcome tab from the
-// dev harness: five 1280x800 Chrome Web Store screenshots and the 440x280
-// promo tile (scenes and copy in scripts/launch/scenes.mjs).
+// dev harness: five 1280x800 Chrome Web Store screenshots, the 440x280 promo
+// tile, the 1080x1350 LinkedIn post, the 1200x627 link-preview card and the
+// landing page's panel crop (scenes and copy in scripts/launch/scenes.mjs).
 //
 //   npm run harness            (in another terminal, serves http://localhost:5199)
 //   npm run site:assets
@@ -8,19 +9,20 @@
 // HARNESS_URL points at a harness on another address (default http://localhost:5199),
 // e.g. HARNESS_URL=http://localhost:5201 npm run site:assets
 //
-// Writes store/screenshot-*.png and store/promo-small-440x280.png, all or
-// nothing: images render to a temporary folder and are copied into store/
-// only when every one of them succeeded.
+// Writes store/screenshot-*.png, store/promo-small-440x280.png,
+// site/launch/post-1080x1350.png, site/public/og.png and
+// site/public/panel-after.png, all or nothing: images render to a temporary
+// folder and are copied into place only when every one of them succeeded.
 
 import { chromium } from "@playwright/test";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PROMO_FILE, STORE_SHOTS, promoTile, storeFrame } from "./launch/scenes.mjs";
+import { POST_PANEL_MAX, PROMO_FILE, STORE_SHOTS, ogCard, panelOnly, postScene, promoTile, storeFrame } from "./launch/scenes.mjs";
 
 const HARNESS = harnessUrl(process.env.HARNESS_URL ?? "http://localhost:5199");
-const STORE = new URL("../store/", import.meta.url);
+const ROOT = new URL("../", import.meta.url);
 
 /** The harness origin, from HARNESS_URL: an http(s) URL, without a trailing slash. */
 function harnessUrl(raw) {
@@ -89,15 +91,36 @@ async function blurPanel(frame) {
   });
 }
 
+/** Back at work: dismiss the welcome-back line so the Now card reads as it does mid-task. */
+async function dismissWelcomeBack(frame) {
+  await frame.getByRole("button", { name: "Dismiss" }).click();
+  await frame.getByRole("button", { name: "Dismiss" }).waitFor({ state: "detached" });
+}
+
+/**
+ * Height of the panel's top: the plan, the milestone, the Now card and the
+ * next step (spec §2), cut where the row after the next-step field (the
+ * Now card's buttons) begins.
+ */
+async function panelCrop(frame) {
+  // Clicking in a panel that is clipped by its card scrolls it to bring the
+  // target into view; the crop starts at the panel's top.
+  await frame.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const crop = await frame.locator(".next-step").evaluate((el) => {
+    const after = el.nextElementSibling;
+    if (!after) throw new Error("nothing follows the next-step field in the Now card");
+    return Math.floor(after.getBoundingClientRect().top);
+  });
+  // postScene leaves room for this much panel above the headline.
+  if (crop > POST_PANEL_MAX) throw new Error(`the panel's top (plan to next step) is now ${crop} px tall; postScene has room for ${POST_PANEL_MAX}`);
+  return crop;
+}
+
 /** What each store screenshot loads and does in the real UI before the capture, by file name. */
 const SETUP = {
   "screenshot-1-plan.png": {
     src: panelUrl(),
-    // Back at work: dismiss the welcome-back line so the Now card reads as it does mid-task.
-    prepare: async ({ frame }) => {
-      await frame.getByRole("button", { name: "Dismiss" }).click();
-      await frame.getByRole("button", { name: "Dismiss" }).waitFor({ state: "detached" });
-    },
+    prepare: async ({ frame }) => dismissWelcomeBack(frame),
   },
   "screenshot-2-resume.png": {
     // ?notabs: tab memory off, so the pause doesn't save the harness's fake
@@ -186,11 +209,13 @@ const SETUP = {
 };
 
 /**
- * Render one image into `dir`. `html` is the scene; `framed` says it holds the
- * harness in an iframe; `prepare` drives that real UI the way a user would.
+ * Render one image into `dir`, named after its destination `out`. `html` is
+ * the scene; `framed` says it holds the harness in an iframe; `prepare` drives
+ * that real UI the way a user would and may return a `clip` rectangle (CSS px)
+ * to capture instead of the whole viewport. `scale` is the device scale factor.
  */
-async function shot(browser, dir, { name, html, framed, scheme = "dark", size = { width: 1280, height: 800 }, prepare }) {
-  const context = await browser.newContext({ viewport: size, colorScheme: scheme, deviceScaleFactor: 1 });
+async function shot(browser, dir, { out, html, framed, scheme = "dark", size = { width: 1280, height: 800 }, scale = 1, prepare }) {
+  const context = await browser.newContext({ viewport: size, colorScheme: scheme, deviceScaleFactor: scale });
   try {
     const page = await context.newPage();
     // Serve the scene from the harness origin, not about:blank: the panel in the
@@ -199,13 +224,13 @@ async function shot(browser, dir, { name, html, framed, scheme = "dark", size = 
     await page.route(sceneUrl, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
     await page.goto(sceneUrl, { waitUntil: "load" });
     const frame = framed ? await harnessFrame(page) : null;
-    if (prepare) await prepare({ page, context, frame });
+    const { clip } = (prepare && (await prepare({ page, context, frame }))) || {};
     await page.mouse.move(0, 0); // no hover states in the shot
     await page.waitForTimeout(1500); // motion settles
-    await page.screenshot({ path: join(dir, name) });
-    console.log(`rendered ${name}`);
+    await page.screenshot({ path: join(dir, basename(out)), clip });
+    console.log(`rendered ${out}`);
   } catch (err) {
-    throw new Error(`store/${name} failed: ${err instanceof Error ? err.message : err}`, { cause: err });
+    throw new Error(`${out} failed: ${err instanceof Error ? err.message : err}`, { cause: err });
   } finally {
     await context.close();
   }
@@ -215,10 +240,39 @@ const jobs = [
   ...STORE_SHOTS.map((s) => {
     const setup = SETUP[s.file];
     if (!setup) throw new Error(`No setup for ${s.file} in launch-assets.mjs`);
-    return { name: s.file, html: storeFrame({ ...s, src: setup.src }), framed: true, scheme: setup.scheme, prepare: setup.prepare };
+    return { out: `store/${s.file}`, html: storeFrame({ ...s, src: setup.src }), framed: true, scheme: setup.scheme, prepare: setup.prepare };
   }),
-  { name: PROMO_FILE, html: promoTile(), framed: false, size: { width: 440, height: 280 } },
+  { out: `store/${PROMO_FILE}`, html: promoTile(), framed: false, size: { width: 440, height: 280 } },
+  {
+    // The LinkedIn post, laid out at 540x675 and rendered at 2x; the panel card is cut at the measured crop.
+    out: "site/launch/post-1080x1350.png",
+    html: postScene({ src: panelUrl() }),
+    framed: true,
+    size: { width: 540, height: 675 },
+    scale: 2,
+    prepare: async ({ page, frame }) => {
+      await dismissWelcomeBack(frame);
+      await blurPanel(frame);
+      const crop = await panelCrop(frame);
+      await page.evaluate((h) => document.body.style.setProperty("--crop", `${h}px`), crop);
+    },
+  },
+  { out: "site/public/og.png", html: ogCard(), framed: false, size: { width: 1200, height: 627 } },
+  {
+    // The landing page's "after" image: the same crop of the real panel, at 2x.
+    out: "site/public/panel-after.png",
+    html: panelOnly({ src: panelUrl() }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ frame }) => {
+      await dismissWelcomeBack(frame);
+      await blurPanel(frame);
+      return { clip: { x: 0, y: 0, width: 400, height: await panelCrop(frame) } };
+    },
+  },
 ];
+if (new Set(jobs.map((j) => basename(j.out))).size !== jobs.length) throw new Error("launch-assets.mjs: two outputs share a file name");
 
 await requireHarness();
 const staging = await mkdtemp(join(tmpdir(), "orion-launch-assets-"));
@@ -234,13 +288,14 @@ try {
 try {
   if (failure) {
     console.error(failure.message);
-    console.error("Nothing was written; store/ is unchanged.");
+    console.error("Nothing was written; store/ and site/ are unchanged.");
     process.exitCode = 1;
   } else {
-    await mkdir(STORE, { recursive: true });
-    for (const { name } of jobs) {
-      await copyFile(join(staging, name), fileURLToPath(new URL(name, STORE)));
-      console.log(`store/${name}`);
+    for (const { out } of jobs) {
+      const dest = fileURLToPath(new URL(out, ROOT));
+      await mkdir(dirname(dest), { recursive: true });
+      await copyFile(join(staging, basename(out)), dest);
+      console.log(out);
     }
   }
 } finally {

@@ -1,9 +1,23 @@
 /// <reference types="node" />
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PROMO_FILE, STORE_SHOTS, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
+import { BUSYWORK, PROMO_FILE, STORE_SHOTS, ogCard, postScene, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
 
 const STORE = new URL("../store/", import.meta.url);
+const SITE = new URL("../site/", import.meta.url);
+
+// Spec §2, verbatim.
+const HEADLINE = "From busywork back to the breakthrough.";
+const SUBTITLE = "Orion Waypoint keeps your plan in view while you work through the tasks.";
+const BUSYWORK_SPEC = [
+  "Fix 212 lint warnings",
+  "Rename log levels",
+  "Retry wrapper for test DB",
+  "Upgrade lint config",
+  "Investigate Windows timeout",
+  "Update docs",
+  "Review dependency bumps",
+];
 
 // The store-image table of docs/superpowers/specs/2026-11-30-orion-waypoint-landing-design.md §1, verbatim.
 const SPEC = [
@@ -14,9 +28,9 @@ const SPEC = [
   ["screenshot-5-private.png", "Private by default", "No account. Everything stays in your browser."],
 ];
 
-/** [width, height] from the PNG's IHDR chunk. */
-function pngSize(name: string): [number, number] {
-  const buf = readFileSync(new URL(name, STORE));
+/** [width, height] from the PNG's IHDR chunk; `name` is relative to `base` (store/ by default). */
+function pngSize(name: string, base: URL = STORE): [number, number] {
+  const buf = readFileSync(new URL(name, base));
   return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 }
 
@@ -63,5 +77,33 @@ describe("launch assets", () => {
     expect(html).toContain("x &gt; y");
     expect(html).toContain('<iframe src="http://h/?q=&quot;x&quot;">');
     expect(html).not.toContain("<b> &");
+  });
+
+  it("post image is 1080×1350", () => {
+    expect(existsSync(new URL("launch/post-1080x1350.png", SITE)), "site/launch/post-1080x1350.png missing").toBe(true);
+    expect(pngSize("launch/post-1080x1350.png", SITE)).toEqual([1080, 1350]);
+  });
+
+  it("preview card is 1200×627", () => {
+    expect(existsSync(new URL("public/og.png", SITE)), "site/public/og.png missing").toBe(true);
+    expect(pngSize("public/og.png", SITE)).toEqual([1200, 627]);
+  });
+
+  it("panel-after.png exists and is at least 600 px wide", () => {
+    expect(existsSync(new URL("public/panel-after.png", SITE)), "site/public/panel-after.png missing").toBe(true);
+    expect(pngSize("public/panel-after.png", SITE)[0]).toBeGreaterThanOrEqual(600);
+  });
+
+  it("post scene tells the story", () => {
+    expect(BUSYWORK).toEqual(BUSYWORK_SPEC);
+    const post = postScene({ src: "x" });
+    for (const label of BUSYWORK) expect(post).toContain(label);
+    expect(post).toContain("The breakthrough");
+    expect(post).toContain(HEADLINE);
+    expect(post).toContain(SUBTITLE);
+    expect(post).toContain('<iframe src="x"');
+    const og = ogCard();
+    expect(og).toContain(HEADLINE);
+    expect(og).not.toContain("<iframe");
   });
 });

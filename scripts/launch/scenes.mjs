@@ -23,6 +23,22 @@ export const STORE_SHOTS = [
 export const PROMO_FILE = "promo-small-440x280.png";
 export const PROMO_TAGLINE = "Got pulled away? Pick up exactly where you left off.";
 
+/** The post's story (spec §2): the busywork that pulls you away, scattered like faint stars. */
+export const BUSYWORK = Object.freeze([
+  "Fix 212 lint warnings",
+  "Rename log levels",
+  "Retry wrapper for test DB",
+  "Upgrade lint config",
+  "Investigate Windows timeout",
+  "Update docs",
+  "Review dependency bumps",
+]);
+const POST_HEADLINE = "From busywork back to the breakthrough.";
+const POST_SUBTITLE = "Orion Waypoint keeps your plan in view while you work through the tasks.";
+const STAR_LABEL = "The breakthrough";
+/** The tallest panel crop (CSS px) postScene has room for between the trail and the headline. */
+export const POST_PANEL_MAX = 270;
+
 /** Text for element content: &, < and > escaped (quotes are fine outside attributes). */
 const text = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** Text for a double-quoted attribute value. */
@@ -48,12 +64,16 @@ const STARS = [
   [7, 12, 2], [93, 7, 1.6], [71, 91, 1.6], [16, 86, 2], [54, 4, 1.4], [33, 95, 1.4], [97, 48, 1.8], [2, 40, 1.4], [84, 97, 1.2], [42, 2.5, 1.2],
 ];
 
-/** CSS for the night sky behind one shot: `.sky` fills its parent with glows and stars. */
-export function glassBackground(variant) {
+/**
+ * CSS for the night sky behind one shot: `.sky` fills its parent with glows
+ * and stars. `starList` replaces the store set's stars (the post and card
+ * draw their own, clear of their text).
+ */
+export function glassBackground(variant, starList = STARS) {
   const glows = (GLOWS[variant] ?? GLOWS[1]).map(
     ([c, x, y, rx, ry, a]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%, rgba(${c}, ${a}) 0%, rgba(${c}, ${a * 0.45}) 42%, rgba(${c}, 0) 100%)`
   );
-  const stars = STARS.map(([x, y, s]) => `radial-gradient(${s}px ${s}px at ${x}% ${y}%, rgba(236, 240, 255, 0.95), transparent)`);
+  const stars = starList.map(([x, y, s]) => `radial-gradient(${s}px ${s}px at ${x}% ${y}%, rgba(236, 240, 255, 0.95), transparent)`);
   return `.sky { position: absolute; inset: 0; background-color: ${NIGHT}; background-image: ${[...stars, ...glows].join(", ")}; }`;
 }
 
@@ -130,6 +150,177 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
       <div class="bar"><b></b><b></b><b></b></div>
       <div class="body">${wide ? `<div class="wide"><iframe src="${attr(src)}"></iframe></div>` : `${FAUX_PAGE}<div class="dock"><iframe src="${attr(src)}"></iframe></div>`}</div>
     </div>
+  </div>
+</body></html>`;
+}
+
+/**
+ * A four-pointed sparkle (the icon's star) centred on 0,0: points `r` out,
+ * pinched to `w` between them.
+ */
+const sparkle = (r, w) =>
+  `M0 ${-r} C${w} ${-w} ${w} ${-w} ${r} 0 C${w} ${w} ${w} ${w} 0 ${r} C${-w} ${w} ${-w} ${w} ${-r} 0 C${-w} ${-w} ${-w} ${-w} 0 ${-r}Z`;
+
+/**
+ * The Constellation (spec §2/§3) in a `width`×`height` scene, as markup and CSS:
+ * the busywork as dim labels at `tasks` (one [left, top] per BUSYWORK entry),
+ * a trail of five dots ([x, y, radius]) each brighter than the last, leading
+ * to a white-hot star at `star` ([x, y, radius]) labelled "The breakthrough"
+ * at `label` ([centre x, top]). `dust` adds a few faint background stars ([x, y, r]).
+ * `font` is the busywork label size in px.
+ */
+function constellation({ width, height, tasks, trail, star, label, dust, font }) {
+  const [sx, sy, sr] = star;
+  const dots = trail
+    .map(([x, y, r], i) => {
+      const a = 0.32 + (0.66 * i) / (trail.length - 1); // dim → bright
+      const halo = i >= 2 ? `<circle cx="${x}" cy="${y}" r="${r * 3.2}" fill="url(#dot-halo)" opacity="${a * 0.8}"/>` : "";
+      return `${halo}<circle cx="${x}" cy="${y}" r="${r}" fill="#e4e7ff" opacity="${a.toFixed(2)}"/>`;
+    })
+    .join("");
+  const specks = dust.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe3ff" opacity="${r > 0.9 ? 0.75 : 0.45}"/>`).join("");
+  const svg = `<svg class="constellation" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+    <defs>
+      <radialGradient id="dot-halo"><stop offset="0" stop-color="#c7ccff" stop-opacity=".55"/><stop offset="1" stop-color="#c7ccff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="star-violet"><stop offset="0" stop-color="#b57bff" stop-opacity=".55"/><stop offset=".45" stop-color="#9333ea" stop-opacity=".22"/><stop offset="1" stop-color="#9333ea" stop-opacity="0"/></radialGradient>
+      <radialGradient id="star-warm"><stop offset="0" stop-color="#fff6e0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe7b8" stop-opacity=".45"/><stop offset="1" stop-color="#ffe7b8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="star-flare"><stop offset="0" stop-color="#fff3dc" stop-opacity="0"/><stop offset=".5" stop-color="#fff3dc" stop-opacity=".75"/><stop offset="1" stop-color="#fff3dc" stop-opacity="0"/></linearGradient>
+      <filter id="star-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${(sr * 0.08).toFixed(2)}"/></filter>
+    </defs>
+    ${specks}
+    ${dots}
+    <circle cx="${sx}" cy="${sy}" r="${sr * 4.2}" fill="url(#star-violet)"/>
+    <circle cx="${sx}" cy="${sy}" r="${sr * 1.7}" fill="url(#star-warm)"/>
+    <g transform="translate(${sx} ${sy})">
+      <rect x="${-sr * 2.8}" y="${-sr * 0.035}" width="${sr * 5.6}" height="${sr * 0.07}" rx="${sr * 0.035}" fill="url(#star-flare)"/>
+      <path d="${sparkle(sr * 1.25, sr * 0.16)}" fill="#fff8ea" filter="url(#star-blur)" opacity=".9"/>
+      <path d="${sparkle(sr, sr * 0.12)}" fill="#ffffff"/>
+      <circle r="${sr * 0.22}" fill="#ffffff"/>
+    </g>
+  </svg>`;
+  if (tasks.length !== BUSYWORK.length) throw new Error(`constellation: ${tasks.length} label positions for ${BUSYWORK.length} busywork labels`);
+  const labels = BUSYWORK.map((t, i) => {
+    const [x, y] = tasks[i];
+    return `<span class="task" style="left: ${x}px; top: ${y}px">${text(t)}</span>`;
+  }).join("");
+  const css = `.constellation { position: absolute; inset: 0; }
+  .task { position: absolute; display: flex; align-items: center; gap: ${font * 0.5}px; white-space: nowrap;
+    font-size: ${font}px; line-height: 1; color: rgba(176, 181, 224, 0.62); letter-spacing: 0.005em; }
+  .task::before { content: ""; flex: none; width: ${font * 0.26}px; height: ${font * 0.26}px; border-radius: 50%;
+    background: rgba(206, 211, 255, 0.7); box-shadow: 0 0 ${font * 0.4}px rgba(206, 211, 255, 0.5); }
+  .star-label { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 700; color: #fffaf0;
+    letter-spacing: 0.01em; text-shadow: 0 0 14px rgba(255, 231, 184, 0.45); }`;
+  const html = `${svg}${labels}<span class="star-label" style="left: ${label[0]}px; top: ${label[1]}px">${text(STAR_LABEL)}</span>`;
+  return { css, html };
+}
+
+/**
+ * The trail as in the icon: dots along a curve from `from` that rises, then
+ * bends toward the star at `to` (`bend` is the curve's control point), stopping
+ * short of the star. One dot per radius, as [x, y, r].
+ */
+function arc(from, bend, to, radii) {
+  return radii.map((r, i) => {
+    const t = (0.8 * i) / (radii.length - 1);
+    const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+    return [a * from[0] + b * bend[0] + c * to[0], a * from[1] + b * bend[1] + c * to[1], r].map((v) => Math.round(v * 10) / 10);
+  });
+}
+
+/** Faint background stars, as [x, y, r] px, kept clear of the labels, trail and copy of each scene. */
+const POST_DUST = [
+  [14, 18, 0.8], [200, 14, 1], [300, 40, 0.7], [470, 30, 0.9], [520, 70, 0.8], [505, 128, 1.1], [528, 230, 0.7],
+  [20, 268, 0.9], [12, 360, 0.7], [515, 300, 0.8], [524, 420, 1], [18, 470, 0.8], [520, 540, 0.7], [40, 580, 0.9], [490, 640, 0.8],
+];
+const OG_DUST = [
+  [40, 30, 1.2], [300, 40, 1], [560, 24, 0.9], [640, 60, 1.1], [1180, 40, 1.2], [1150, 250, 1], [1180, 360, 1.3], [1130, 580, 1],
+  [980, 600, 1.2], [620, 590, 1], [300, 595, 1.1], [30, 560, 1], [20, 300, 0.9], [610, 180, 0.9], [1170, 470, 0.9],
+];
+
+/**
+ * The 1080×1350 LinkedIn post (spec §2), laid out at 540×675 for device
+ * scale factor 2: brand, the constellation across the upper part, the real
+ * panel (`src`, cropped to plan, milestone, Now card and next step) below the
+ * trail, and the headline and subtitle centred at the bottom. The panel's
+ * crop height is the CSS variable --crop, set by the renderer once it has
+ * measured the panel.
+ */
+export function postScene({ src }) {
+  const sky = constellation({
+    width: 540,
+    height: 675,
+    font: 11.5,
+    tasks: [[30, 96], [176, 70], [22, 144], [186, 100], [322, 214], [44, 222], [356, 172]],
+    trail: arc([176, 238], [206, 128], [410, 112], [2.4, 3.1, 3.8, 4.5, 5.3]),
+    star: [410, 112, 21],
+    label: [410, 64],
+    dust: POST_DUST,
+  });
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  ${BASE_CSS}
+  body { width: 540px; height: 675px; background: ${NIGHT}; }
+  ${glassBackground(1, [])}
+  ${sky.css}
+  .brand { position: absolute; left: 32px; top: 26px; gap: 8px; font-size: 14px; }
+  .brand img { width: 24px; height: 24px; border-radius: 6px; }
+  .star-label { font-size: 13px; }
+  .panel { position: absolute; left: 70px; top: 254px; width: 400px; height: var(--crop, 248px); overflow: clip;
+    border-radius: 14px; background: #18191c;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 7px rgba(255, 255, 255, 0.035), 0 28px 70px rgba(3, 4, 16, 0.65), 0 0 90px rgba(${INDIGO}, 0.25); }
+  .panel iframe { display: block; width: 400px; height: 700px; border: 0; }
+  .copy { position: absolute; left: 30px; right: 30px; bottom: 30px; text-align: center; }
+  h1 { font-size: 33px; line-height: 1.1; font-weight: 750; letter-spacing: -0.025em; color: #eef0ff; text-wrap: balance; }
+  .copy p { margin-top: 10px; font-size: 14.5px; line-height: 1.42; color: #b9bde0; text-wrap: balance; }
+</style></head><body>
+  <div class="sky"></div>
+  ${sky.html}
+  <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
+  <div class="panel"><iframe src="${attr(src)}"></iframe></div>
+  <div class="copy"><h1>${text(POST_HEADLINE)}</h1><p>${text(POST_SUBTITLE)}</p></div>
+</body></html>`;
+}
+
+/** Only the panel, 400 px wide as docked, on its own background: the landing page's panel-after.png. */
+export function panelOnly({ src }) {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  * { margin: 0; } html, body { overflow: clip; background: #18191c; }
+  iframe { display: block; width: 400px; height: 700px; border: 0; }
+</style></head><body><iframe src="${attr(src)}"></iframe></body></html>`;
+}
+
+/**
+ * The 1200×627 link-preview card (spec §3): the Constellation in landscape,
+ * headline and subtitle on the left, star and trail on the right, no panel.
+ */
+export function ogCard() {
+  const sky = constellation({
+    width: 1200,
+    height: 627,
+    font: 17,
+    tasks: [[662, 150], [720, 86], [650, 250], [960, 300], [900, 400], [640, 380], [850, 520]],
+    trail: arc([760, 500], [800, 250], [1060, 190], [3.8, 4.8, 5.8, 6.8, 7.9]),
+    star: [1060, 190, 34],
+    label: [1060, 100],
+    dust: OG_DUST,
+  });
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  ${BASE_CSS}
+  body { width: 1200px; height: 627px; background: ${NIGHT}; }
+  ${glassBackground(1, [])}
+  ${sky.css}
+  .star-label { font-size: 22px; }
+  .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { gap: 14px; font-size: 24px; margin-bottom: 34px; }
+  .brand img { width: 44px; height: 44px; border-radius: 11px; }
+  h1 { font-size: 62px; line-height: 1.06; font-weight: 750; letter-spacing: -0.03em; color: #eef0ff; text-wrap: balance; }
+  .copy p { margin-top: 22px; font-size: 25px; line-height: 1.4; color: #b9bde0; text-wrap: balance; }
+</style></head><body>
+  <div class="sky"></div>
+  ${sky.html}
+  <div class="copy">
+    <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
+    <h1>${text(POST_HEADLINE)}</h1>
+    <p>${text(POST_SUBTITLE)}</p>
   </div>
 </body></html>`;
 }
