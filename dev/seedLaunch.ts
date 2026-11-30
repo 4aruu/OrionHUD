@@ -34,8 +34,8 @@ export async function seedLaunch(): Promise<void> {
 
   const merge = task("Write the merge function", [], {
     status: "ACTIVE",
-    startedAt: away - 30 * 60_000,
-    allocatedTimeMs: 60 * 60_000,
+    startedAt: away - 20 * 60_000,
+    allocatedTimeMs: 90 * 60_000,
     microNotes: [
       { id: "d1", content: "Last-writer-wins per field, not per document (agreed with Claude after comparing CRDT options)", kind: "decision", timestamp: away - 600_000, isActionableCommand: false, sourceUrl: "https://claude.ai/chat/9b2e41" },
       { id: "d2", content: "Merge stays pure: the edit log is the only input", kind: "decision", timestamp: away - 300_000, isActionableCommand: false, sourceUrl: null },
