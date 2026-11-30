@@ -70,8 +70,7 @@ kbd {
 .wf-card, .now-title, .next-text, .section-toggle, .tag button {
   transition: background-color var(--t), border-color var(--t), color var(--t), box-shadow var(--t), opacity var(--t), transform var(--t);
 }
-/* Text buttons lift 1px on hover; dense rows and icons don't (it jitters). */
-.btn:hover:not(:disabled) { transform: translateY(-1px); }
+/* Hover changes colour only: nothing moves under the pointer. */
 :is(.btn, .icon-btn, .link-btn, .chip-btn, .drawer-tab, .check, .chevron, .tag button):active:not(:disabled) {
   transform: scale(0.97);
 }
@@ -195,7 +194,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .group { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
 .row {
   position: relative; display: flex; align-items: center; gap: 8px; min-height: 36px; padding-right: 8px;
-  border-top: 1px solid var(--line); cursor: default; user-select: none;
+  border-top: 1px solid var(--line); cursor: pointer; user-select: none;
 }
 .group > div:first-child > .row { border-top: 0; }
 .row:hover { background: var(--hover); }
@@ -206,7 +205,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .row-deep { border-top: 0; font-size: 13px; }
 .row-deep > .row-title { color: var(--text-2); }
 .row-deep .check { width: 14px; height: 14px; }
-.row-deep .check::after { inset: -5px; } /* the smaller box keeps a 24px click area */
+.row-deep .check::after { inset: -7px; } /* the smaller box keeps a 28px click area */
 .row-parent:not(.row-head) > .row-title { font-weight: 500; }
 /* Branches: a rounded └ into every subtask, a line down from every open parent. */
 .guides { position: absolute; inset: 0; pointer-events: none; }
@@ -231,8 +230,8 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 }
 .check:hover { border-color: var(--text); }
 .row-active .check { border-color: var(--accent-text); }
-/* The visible box stays small; the clickable area is 24px+. */
-.check::after, .chevron::after { content: ""; position: absolute; inset: -4px; }
+/* The visible box stays small; the clickable area is 28px. */
+.check::after, .chevron::after { content: ""; position: absolute; inset: -6px; }
 .check-done { background: var(--text-3); border-color: var(--text-3); font-weight: 700; }
 .row-progress { font-size: 12px; color: var(--text-3); font-weight: 400; font-variant-numeric: tabular-nums; }
 .row-dot { width: 6px; height: 6px; border-radius: 1px; background: var(--text-2); flex-shrink: 0; }

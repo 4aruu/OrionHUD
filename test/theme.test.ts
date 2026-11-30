@@ -119,9 +119,9 @@ describe("palette", () => {
 
   it("cssVars lists every token in order", () => {
     const out = cssVars(DARK);
-    expect(out.startsWith("--bg: #121315;")).toBe(true);
+    expect(out.startsWith("--bg: #1b1c1f;")).toBe(true);
     expect([...out.matchAll(/--([\w-]+):/g)].map((m) => m[1])).toEqual([...TOKEN_NAMES]);
-    expect(cssVars(BEIGE)).toContain("--focus: #8f5100;");
+    expect(cssVars(BEIGE)).toContain("--focus: #8a5412;");
   });
 });
 
