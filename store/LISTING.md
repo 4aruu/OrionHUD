@@ -6,6 +6,10 @@ Upload `release/orion-waypoint-0.3.0.zip` (`npm run build`, then zip the content
 
 Items marked † are store rules or limits that change; check them against the dashboard on the day.
 
+Keyword spam (Yellow Argon): the first submission was rejected for listing browser names in the
+description. Keep the description, screenshots and promo tile free of lists of browsers, AI products
+or other brand names, and keep the privacy policy link in the Privacy tab only.
+
 ---
 
 ## Store listing tab
@@ -33,11 +37,11 @@ HOW IT WORKS
 • Want to save right now? Click "Save my place", or press Alt+Shift+S on any page.
 
 BUILT FOR WORK WITH SEVERAL AIs
-• Paste a plan from Claude, ChatGPT or any AI; indented lines become nested subtasks.
+• Paste a plan from any AI chat; indented lines become nested subtasks.
 • Right-click selected text on any page → Orion Waypoint → "Pin as a decision", so the choices you made with an AI don't get lost in a long chat.
 • "Copy summary" puts a short Markdown brief of your task on the clipboard (next step, decisions, open subtasks, links) to paste into any AI chat or coding agent.
 • Alt+Shift+Q parks a side quest in an inbox without leaving what you're doing.
-• Optional agent bridge: Claude Code, Cursor or any MCP client can read your current task and check off its subtasks. Off by default; needs a separate local helper.
+• Optional agent bridge: an AI coding agent on your computer can read your current task and check off its subtasks. Off by default; needs a separate local helper.
 
 PRIVATE BY DESIGN
 • No account, no sign-up.
@@ -45,9 +49,7 @@ PRIVATE BY DESIGN
 • Tab memory is optional and off until you turn it on.
 • Export and import your data as a JSON file any time.
 
-Works in Chrome, Edge, Brave, Opera, Arc and Vivaldi (Chromium 116+). Light and dark themes.
-
-Privacy policy: https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md
+Light and dark themes.
 ```
 
 **Images:**
@@ -61,6 +63,9 @@ Privacy policy: https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md
 | Screenshot 5 | `screenshot-5-private.png` (private by default, light theme) |
 | Small promo tile (440×280) | `promo-small-440x280.png` |
 | Store icon (128×128) | `../icons/icon128.png` |
+
+While the resubmission is in review, the store dashboard keeps its current screenshot set; upload this
+glossy set only with the first update after approval (swapping images re-queues review).
 
 **Official URL / Homepage:** https://github.com/4aruu/OrionHUD
 **Support URL:** https://github.com/4aruu/OrionHUD/issues
