@@ -15,6 +15,7 @@
     "harness": "vite --config vite.harness.config.ts",
     "icons": "node scripts/render-icons.mjs",
     "icons:check": "node scripts/render-icons.mjs --check",
+    "site:assets": "node scripts/launch-assets.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p bridge && tsc --noEmit -p e2e",
     "test:e2e": "npm run build && playwright test"
   },
