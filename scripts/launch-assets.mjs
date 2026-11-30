@@ -1,6 +1,6 @@
 // Launch images, rendered around the real side panel and welcome tab from the
 // dev harness: five 1280x800 Chrome Web Store screenshots and the 440x280
-// promo tile (scenes in scripts/launch/scenes.mjs).
+// promo tile (scenes and copy in scripts/launch/scenes.mjs).
 //
 //   npm run harness            (in another terminal, serves http://localhost:5199)
 //   npm run site:assets
@@ -8,16 +8,19 @@
 // HARNESS_URL points at a harness on another address (default http://localhost:5199),
 // e.g. HARNESS_URL=http://localhost:5201 npm run site:assets
 //
-// Writes store/screenshot-*.png and store/promo-small-440x280.png.
+// Writes store/screenshot-*.png and store/promo-small-440x280.png, all or
+// nothing: images render to a temporary folder and are copied into store/
+// only when every one of them succeeded.
 
 import { chromium } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promoTile, storeFrame } from "./launch/scenes.mjs";
+import { PROMO_FILE, STORE_SHOTS, promoTile, storeFrame } from "./launch/scenes.mjs";
 
 const HARNESS = harnessUrl(process.env.HARNESS_URL ?? "http://localhost:5199");
 const STORE = new URL("../store/", import.meta.url);
-const out = (name) => fileURLToPath(new URL(name, STORE));
 
 /** The harness origin, from HARNESS_URL: an http(s) URL, without a trailing slash. */
 function harnessUrl(raw) {
@@ -46,6 +49,8 @@ async function requireHarness() {
   process.exit(1);
 }
 
+const panelUrl = (query = "?reset&seed=launch") => `${HARNESS}/${query}`;
+
 /** The harness page draws its own side borders around the panel (dev/index.html); the extension doesn't. */
 async function stripHarnessBorder(frame) {
   await frame.addStyleTag({ content: "body { border: 0 !important; }" });
@@ -60,66 +65,46 @@ async function harnessFrame(page) {
   return frame;
 }
 
-/** Scroll the iframe's page with the mouse wheel, as a user would (negative `dy` scrolls up). */
-async function wheel(page, dy) {
+/**
+ * Scroll the iframe's page with the mouse wheel, as a user would (negative `dy`
+ * scrolls up), and wait until the (smooth) scroll has come to rest.
+ */
+async function wheel(page, frame, dy) {
   const box = await page.locator("iframe").boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + 200);
   await page.mouse.wheel(0, dy);
-}
-
-/**
- * Render one image. `html` is the scene; `prepare` drives the real UI inside
- * its iframe the way a user would before the capture.
- */
-async function shot(browser, { name, html, scheme = "dark", size = { width: 1280, height: 800 }, prepare }) {
-  const context = await browser.newContext({ viewport: size, colorScheme: scheme, deviceScaleFactor: 1 });
-  try {
-    const page = await context.newPage();
-    // Serve the scene from the harness origin, not about:blank: the panel in the
-    // iframe needs a secure context (crypto.randomUUID) to save anything.
-    const sceneUrl = `${HARNESS}/__launch-scene.html`;
-    await page.route(sceneUrl, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
-    await page.goto(sceneUrl, { waitUntil: "load" });
-    const frame = html.includes("<iframe") ? await harnessFrame(page) : null;
-    if (prepare) await prepare({ page, context, frame });
-    await page.mouse.move(0, 0); // no hover states in the shot
-    await page.waitForTimeout(1500); // motion settles
-    await page.screenshot({ path: out(name) });
-    console.log(`store/${name}`);
-  } finally {
-    await context.close();
+  let last = NaN;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(100);
+    const y = await frame.evaluate(() => scrollY);
+    if (y === last) return;
+    last = y;
   }
 }
 
-const panelUrl = (query = "?reset&seed=launch") => `${HARNESS}/${query}`;
-
-await requireHarness();
-await mkdir(STORE, { recursive: true });
-const browser = await chromium.launch();
-try {
-  await shot(browser, {
-    name: "screenshot-1-plan.png",
-    html: storeFrame({
-      title: "Keep the plan in sight",
-      subtitle: "Your breakthrough stays pinned above the task you're on.",
-      src: panelUrl(),
-      variant: 1,
-    }),
+/** Take keyboard focus out of the panel, so no focus ring shows in the shot. */
+async function blurPanel(frame) {
+  await frame.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
+}
 
-  await shot(browser, {
-    name: "screenshot-2-resume.png",
-    html: storeFrame({
-      title: "Come back in one click",
-      subtitle: "Pulled away? Your tabs, AI chats and next step are waiting.",
-      src: panelUrl(),
-      variant: 2,
-    }),
+/** What each store screenshot loads and does in the real UI before the capture, by file name. */
+const SETUP = {
+  "screenshot-1-plan.png": {
+    src: panelUrl(),
+    // Back at work: dismiss the welcome-back line so the Now card reads as it does mid-task.
+    prepare: async ({ frame }) => {
+      await frame.getByRole("button", { name: "Dismiss" }).click();
+      await frame.getByRole("button", { name: "Dismiss" }).waitFor({ state: "detached" });
+    },
+  },
+  "screenshot-2-resume.png": {
+    // ?notabs: tab memory off, so the pause doesn't save the harness's fake
+    // window (another story's tabs); the seed's save point keeps its 4 tabs.
+    src: panelUrl("?reset&seed=launch&notabs"),
     // Pause the task, step away for 42 minutes, open the panel again.
     prepare: async ({ context, frame }) => {
-      // The harness's fake window holds another story's tabs; keep the seed's
-      // save point as the one with tabs, as tab memory switched off would.
-      await frame.evaluate(() => globalThis.__orionShim.setTabsGranted(false));
       await frame.getByRole("button", { name: "Pause", exact: true }).click();
       await frame.getByLabel("Next step for the task you're leaving").fill("Handle concurrent edits");
       await frame.getByRole("button", { name: "Save & pause" }).click();
@@ -132,20 +117,20 @@ try {
       await frame.getByRole("button", { name: /^Real-time sync engine/ }).click();
       await frame.getByText("Where you left off").waitFor();
     },
-  });
-
-  await shot(browser, {
-    name: "screenshot-3-tree.png",
-    html: storeFrame({
-      title: "Break it down your way",
-      subtitle: "Milestones and nested tasks, all from the keyboard.",
-      src: panelUrl(),
-      variant: 3,
-    }),
-    // Show the done task, add two subtasks under the active one from the
-    // keyboard (Shift+Enter, type, Enter, type, Enter, Esc), go back up to the
-    // active task, click away so the tree's focus ring goes, scroll to the plan.
+  },
+  "screenshot-3-tree.png": {
+    src: panelUrl(),
+    // Show the done task; from the keyboard, add two subtasks under the active
+    // one (Shift+Enter, type, Enter, type, Enter, Esc) and fold "Sync protocol"
+    // (↓ to it, ←); go back up to the active task, let go of the keyboard (no
+    // focus ring) and scroll the whole plan into view, its heading just below the bar.
     prepare: async ({ page, frame }) => {
+      /** Arrow up or down until the row named `name` has the keyboard cursor. */
+      const moveTo = async (name, key) => {
+        const row = frame.getByRole("treeitem", { name, selected: true });
+        for (let i = 0; i < 8 && (await row.count()) === 0; i++) await page.keyboard.press(key);
+        await row.waitFor();
+      };
       await frame.getByRole("button", { name: "Show 1 done in Conflict resolution" }).click();
       await frame.getByRole("tree").focus();
       await page.keyboard.press("Shift+Enter");
@@ -157,22 +142,17 @@ try {
       }
       await page.keyboard.press("Escape");
       await frame.getByLabel("New task title").waitFor({ state: "detached" });
-      await page.keyboard.press("ArrowUp");
-      await page.keyboard.press("ArrowUp");
-      await page.mouse.click(400, 500); // the page beside the panel
-      await wheel(page, 400);
+      await moveTo("Sync protocol", "ArrowDown");
+      await page.keyboard.press("ArrowLeft");
+      await frame.getByRole("treeitem", { name: "Sync protocol", expanded: false }).waitFor();
+      await moveTo("Write the merge function", "ArrowUp");
+      await blurPanel(frame);
+      const plan = await frame.getByRole("heading", { name: "Plan" }).evaluate((el) => el.getBoundingClientRect().top);
+      await wheel(page, frame, plan - 14);
     },
-  });
-
-  await shot(browser, {
-    name: "screenshot-4-welcome.png",
-    html: storeFrame({
-      title: "Start in a minute",
-      subtitle: "Name what you're working on, save your place, done.",
-      src: `${HARNESS}/welcome.html?reset`,
-      variant: 4,
-      wide: true,
-    }),
+  },
+  "screenshot-4-welcome.png": {
+    src: `${HARNESS}/welcome.html?reset`,
     prepare: async ({ page, frame }) => {
       await frame.getByRole("textbox").first().fill("Write the merge function");
       await frame.getByRole("button", { name: "Start" }).click();
@@ -180,29 +160,89 @@ try {
       await frame.getByPlaceholder("e.g. Tighten the tagline").fill("Handle concurrent edits");
       await frame.getByRole("button", { name: "Save without the shortcut" }).click();
       await frame.getByText("This is what you'll come back to").waitFor();
-      await wheel(page, -2000); // back to the top: the steps scroll as they complete
+      await wheel(page, frame, -2000); // back to the top: the steps scroll as they complete
+      // Then down so the page's logo (top) and step 4 (bottom) both show whole,
+      // with the spare room split evenly between the two edges.
+      const top = await frame.locator("img").first().evaluate((el) => el.getBoundingClientRect().top);
+      const bottom = await frame.getByText("Click the puzzle piece").evaluate((el) => el.getBoundingClientRect().bottom);
+      const viewport = await frame.evaluate(() => innerHeight);
+      const spare = viewport - (bottom - top);
+      if (spare < 0) throw new Error("the welcome page no longer fits the window from its logo to step 4");
+      await wheel(page, frame, Math.round(top - spare / 2));
     },
-  });
-
-  await shot(browser, {
-    name: "screenshot-5-private.png",
+  },
+  "screenshot-5-private.png": {
+    src: panelUrl(),
     scheme: "light",
-    html: storeFrame({
-      title: "Private by default",
-      subtitle: "No account. Everything stays in your browser.",
-      src: panelUrl(),
-      variant: 5,
-      light: true,
-    }),
     prepare: async ({ page, frame }) => {
       await frame.getByRole("button", { name: "All projects" }).click();
       await frame.getByRole("button", { name: "Settings" }).click();
-      await frame.getByText("Light", { exact: true }).click();
-      await wheel(page, -2000); // the panel keeps the plan's scroll; show Settings from the top
+      const light = frame.getByRole("group", { name: "Appearance" }).getByRole("radio", { name: "Light" });
+      await light.check();
+      await blurPanel(frame);
+      await wheel(page, frame, -2000); // the panel keeps the plan's scroll; show Settings from the top
     },
-  });
+  },
+};
 
-  await shot(browser, { name: "promo-small-440x280.png", html: promoTile(), size: { width: 440, height: 280 } });
+/**
+ * Render one image into `dir`. `html` is the scene; `framed` says it holds the
+ * harness in an iframe; `prepare` drives that real UI the way a user would.
+ */
+async function shot(browser, dir, { name, html, framed, scheme = "dark", size = { width: 1280, height: 800 }, prepare }) {
+  const context = await browser.newContext({ viewport: size, colorScheme: scheme, deviceScaleFactor: 1 });
+  try {
+    const page = await context.newPage();
+    // Serve the scene from the harness origin, not about:blank: the panel in the
+    // iframe needs a secure context (crypto.randomUUID) to save anything.
+    const sceneUrl = `${HARNESS}/__launch-scene.html`;
+    await page.route(sceneUrl, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
+    await page.goto(sceneUrl, { waitUntil: "load" });
+    const frame = framed ? await harnessFrame(page) : null;
+    if (prepare) await prepare({ page, context, frame });
+    await page.mouse.move(0, 0); // no hover states in the shot
+    await page.waitForTimeout(1500); // motion settles
+    await page.screenshot({ path: join(dir, name) });
+    console.log(`rendered ${name}`);
+  } catch (err) {
+    throw new Error(`store/${name} failed: ${err instanceof Error ? err.message : err}`, { cause: err });
+  } finally {
+    await context.close();
+  }
+}
+
+const jobs = [
+  ...STORE_SHOTS.map((s) => {
+    const setup = SETUP[s.file];
+    if (!setup) throw new Error(`No setup for ${s.file} in launch-assets.mjs`);
+    return { name: s.file, html: storeFrame({ ...s, src: setup.src }), framed: true, scheme: setup.scheme, prepare: setup.prepare };
+  }),
+  { name: PROMO_FILE, html: promoTile(), framed: false, size: { width: 440, height: 280 } },
+];
+
+await requireHarness();
+const staging = await mkdtemp(join(tmpdir(), "orion-launch-assets-"));
+let failure = null;
+const browser = await chromium.launch();
+try {
+  for (const job of jobs) await shot(browser, staging, job);
+} catch (err) {
+  failure = err;
 } finally {
   await browser.close();
+}
+try {
+  if (failure) {
+    console.error(failure.message);
+    console.error("Nothing was written; store/ is unchanged.");
+    process.exitCode = 1;
+  } else {
+    await mkdir(STORE, { recursive: true });
+    for (const { name } of jobs) {
+      await copyFile(join(staging, name), fileURLToPath(new URL(name, STORE)));
+      console.log(`store/${name}`);
+    }
+  }
+} finally {
+  await rm(staging, { recursive: true, force: true });
 }

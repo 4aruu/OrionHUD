@@ -8,6 +8,10 @@ history.scrollRestoration = "manual";
 
 async function boot() {
   const params = new URLSearchParams(location.search);
+  // ?notabs: tab memory off, so save points keep no tabs from the shim's fake window.
+  if (params.has("notabs")) {
+    (globalThis as unknown as { __orionShim: { setTabsGranted(v: boolean): void } }).__orionShim.setTabsGranted(false);
+  }
   if (params.has("reset")) {
     await new Promise<void>((resolve) => {
       const req = indexedDB.deleteDatabase("orion-hud");

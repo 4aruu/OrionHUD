@@ -8,7 +8,28 @@ import { readFileSync } from "node:fs";
 
 export const ICON_DATA_URL = `data:image/png;base64,${readFileSync(new URL("../../icons/icon128.png", import.meta.url)).toString("base64")}`;
 
+/**
+ * The five store screenshots, in listing order, with the spec's copy (§1 table).
+ * scripts/launch-assets.mjs adds what each one loads and does in the panel.
+ */
+export const STORE_SHOTS = [
+  { file: "screenshot-1-plan.png", title: "Keep the plan in sight", subtitle: "Your breakthrough stays pinned above the task you're on.", variant: 1 },
+  { file: "screenshot-2-resume.png", title: "Come back in one click", subtitle: "Pulled away? Your tabs, AI chats and next step are waiting.", variant: 2 },
+  { file: "screenshot-3-tree.png", title: "Break it down your way", subtitle: "Milestones and nested tasks, all from the keyboard.", variant: 3 },
+  { file: "screenshot-4-welcome.png", title: "Start in a minute", subtitle: "Name what you're working on, save your place, done.", variant: 4, wide: true },
+  { file: "screenshot-5-private.png", title: "Private by default", subtitle: "No account. Everything stays in your browser.", variant: 5, light: true },
+];
+
+export const PROMO_FILE = "promo-small-440x280.png";
+export const PROMO_TAGLINE = "Got pulled away? Pick up exactly where you left off.";
+
+/** Text for element content: &, < and > escaped (quotes are fine outside attributes). */
+const text = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Text for a double-quoted attribute value. */
+const attr = (s) => text(s).replace(/"/g, "&quot;");
+
 const NIGHT = "#0e1330";
+const WINDOW_TOP = 175; // px inside the sheet; see .win
 const INDIGO = "99, 102, 241"; // #6366f1
 const VIOLET = "147, 51, 234"; // #9333ea
 const DEEP = "59, 42, 143"; // #3b2a8f, the icon's deep nebula
@@ -74,12 +95,16 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
   ${BASE_CSS}
   body { width: 1280px; height: 800px; background: ${NIGHT}; }
   ${glassBackground(variant)}
-  ${glassCss("44px 64px", 24)}
-  .brand { position: absolute; left: 56px; top: 30px; gap: 10px; font-size: 17px; }
+  ${glassCss("40px 64px", 24)}
+  .brand { position: absolute; left: 56px; top: 28px; gap: 10px; font-size: 17px; }
   .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  h1 { position: absolute; left: 56px; top: 74px; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
-  .sub { position: absolute; left: 56px; top: 132px; font-size: 20px; line-height: 1.4; color: #b9bde0; }
-  .win { position: absolute; left: 56px; right: 56px; top: 186px; height: 620px; display: flex; flex-direction: column;
+  h1 { position: absolute; left: 56px; top: 70px; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { position: absolute; left: 56px; top: 126px; font-size: 20px; line-height: 1.4; color: #b9bde0; }
+  /* The window runs down to the sheet's bottom edge, so the iframe is
+     exactly the part you see (512 px tall). That edge falls between rows in
+     shots 1 and 2 (row boundaries at 511/512 there), and a panel scrolled to
+     its end ends there too. */
+  .win { position: absolute; left: 56px; right: 56px; top: ${WINDOW_TOP}px; bottom: 0; display: flex; flex-direction: column;
     border-radius: 14px 14px 0 0; overflow: clip; background: ${win.bg}; border: 1px solid ${win.edge}; border-bottom: 0;
     box-shadow: 0 30px 80px rgba(3, 4, 16, 0.55); }
   .bar { flex: none; height: 30px; display: flex; align-items: center; gap: 8px; padding-left: 14px; background: ${win.bar}; }
@@ -99,11 +124,11 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
   <div class="sky"></div>
   <div class="glass">
     <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
-    <h1>${title}</h1>
-    <p class="sub">${subtitle}</p>
+    <h1>${text(title)}</h1>
+    <p class="sub">${text(subtitle)}</p>
     <div class="win">
       <div class="bar"><b></b><b></b><b></b></div>
-      <div class="body">${wide ? `<div class="wide"><iframe src="${src}"></iframe></div>` : `${FAUX_PAGE}<div class="dock"><iframe src="${src}"></iframe></div>`}</div>
+      <div class="body">${wide ? `<div class="wide"><iframe src="${attr(src)}"></iframe></div>` : `${FAUX_PAGE}<div class="dock"><iframe src="${attr(src)}"></iframe></div>`}</div>
     </div>
   </div>
 </body></html>`;
@@ -124,7 +149,7 @@ export function promoTile() {
   <div class="sky"></div>
   <div class="glass">
     <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
-    <p>Got pulled away? Pick up exactly where you left off.</p>
+    <p>${text(PROMO_TAGLINE)}</p>
   </div>
 </body></html>`;
 }

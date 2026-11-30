@@ -1,15 +1,17 @@
 /// <reference types="node" />
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
+import { PROMO_FILE, STORE_SHOTS, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
 
 const STORE = new URL("../store/", import.meta.url);
-const SCREENSHOTS = [
-  "screenshot-1-plan.png",
-  "screenshot-2-resume.png",
-  "screenshot-3-tree.png",
-  "screenshot-4-welcome.png",
-  "screenshot-5-private.png",
+
+// The store-image table of docs/superpowers/specs/2026-11-30-orion-waypoint-landing-design.md §1, verbatim.
+const SPEC = [
+  ["screenshot-1-plan.png", "Keep the plan in sight", "Your breakthrough stays pinned above the task you're on."],
+  ["screenshot-2-resume.png", "Come back in one click", "Pulled away? Your tabs, AI chats and next step are waiting."],
+  ["screenshot-3-tree.png", "Break it down your way", "Milestones and nested tasks, all from the keyboard."],
+  ["screenshot-4-welcome.png", "Start in a minute", "Name what you're working on, save your place, done."],
+  ["screenshot-5-private.png", "Private by default", "No account. Everything stays in your browser."],
 ];
 
 /** [width, height] from the PNG's IHDR chunk. */
@@ -20,14 +22,15 @@ function pngSize(name: string): [number, number] {
 
 describe("launch assets", () => {
   it("store screenshots are 1280×800", () => {
-    for (const name of SCREENSHOTS) {
-      expect(existsSync(new URL(name, STORE)), `store/${name} missing`).toBe(true);
-      expect(pngSize(name), name).toEqual([1280, 800]);
+    for (const [name] of SPEC) {
+      expect(existsSync(new URL(name!, STORE)), `store/${name} missing`).toBe(true);
+      expect(pngSize(name!), name).toEqual([1280, 800]);
     }
   });
 
   it("promo tile is 440×280", () => {
-    expect(pngSize("promo-small-440x280.png")).toEqual([440, 280]);
+    expect(PROMO_FILE).toBe("promo-small-440x280.png");
+    expect(pngSize(PROMO_FILE)).toEqual([440, 280]);
   });
 
   it("LISTING.md names exactly the store images on disk", () => {
@@ -38,17 +41,27 @@ describe("launch assets", () => {
     expect([...named].sort()).toEqual([...onDisk].sort());
   });
 
-  it("scenes use the spec copy", () => {
-    const html = storeFrame({
-      title: "Keep the plan in sight",
-      subtitle: "Your breakthrough stays pinned above the task you're on.",
-      src: "x",
-      variant: 1,
-    });
-    expect(html).toContain("Keep the plan in sight");
-    expect(html).toContain("Your breakthrough stays pinned above the task you're on.");
-    expect(html).toContain("<iframe");
-    expect(html).toContain("#0e1330");
+  it("the five shots carry the spec's headlines and subtitles, in order", () => {
+    expect(STORE_SHOTS.map((s) => [s.file, s.title, s.subtitle])).toEqual(SPEC);
+    expect(new Set(STORE_SHOTS.map((s) => s.variant)).size).toBe(5); // glows differ per shot
+  });
+
+  it("each scene renders its copy around the harness iframe on the night sky", () => {
+    for (const s of STORE_SHOTS) {
+      const html = storeFrame({ ...s, src: "http://localhost:5199/?reset&seed=launch" });
+      expect(html).toContain(`<h1>${s.title}</h1>`);
+      expect(html).toContain(s.subtitle);
+      expect(html).toContain('<iframe src="http://localhost:5199/?reset&amp;seed=launch">');
+      expect(html).toContain("#0e1330");
+    }
     expect(promoTile()).toContain("Got pulled away? Pick up exactly where you left off.");
+  });
+
+  it("scenes escape text and the iframe address", () => {
+    const html = storeFrame({ title: "A <b> & co", subtitle: "x > y", src: 'http://h/?q="x"', variant: 1 });
+    expect(html).toContain("<h1>A &lt;b&gt; &amp; co</h1>");
+    expect(html).toContain("x &gt; y");
+    expect(html).toContain('<iframe src="http://h/?q=&quot;x&quot;">');
+    expect(html).not.toContain("<b> &");
   });
 });
