@@ -13,8 +13,9 @@ const HARNESS = "http://localhost:5199";
 const OUT = new URL("../store/", import.meta.url);
 const ICON = `data:image/png;base64,${(await readFile(new URL("../icons/icon128.png", import.meta.url))).toString("base64")}`;
 
-const DARK = { bg: "#121315", surface: "#18191c", line: "#26282c", text: "#ecebe7", text2: "#a3a39e", accent: "#e8a33d" };
-const LIGHT = { bg: "#f1ebdf", surface: "#f7f2e8", line: "#ddd3c1", text: "#231e16", text2: "#5e5446", accent: "#e8a33d" };
+// Frame colours: copied from src/shared/palette.ts (DARK and BEIGE); update both together.
+const DARK = { bg: "#1b1c1f", surface: "#202124", line: "#2f3135", text: "#d8d6d0", text2: "#a3a29c", accent: "#d9a052" };
+const LIGHT = { bg: "#eeeae3", surface: "#f4f1ec", line: "#dbd5ca", text: "#302b25", text2: "#5c554b", accent: "#dda04e" };
 
 /** A 1280x800 frame: headline and points on the left, the live panel on the right. */
 function frame({ title, points, src, c }) {
