@@ -8,3 +8,6 @@ playwright-report/
 
 # Brainstorm mockups and plan-execution scratch (local only)
 .superpowers/
+
+# Web Store upload zips (npm run build, then zip dist/)
+release/
