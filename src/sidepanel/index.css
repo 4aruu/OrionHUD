@@ -150,6 +150,7 @@ kbd {
 .now-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .now-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 12px; color: var(--text-3); }
 .now-meta .link-btn { min-height: 24px; }
+.now-hint { font-size: 12px; color: var(--text-3); }
 
 /* ── Switch prompt (takes the strip's place) ────────── */
 .switch-prompt {
@@ -337,7 +338,9 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .wf-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .wf-name { font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
 .onboard { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; }
-.onboard ol { padding-left: 16px; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }
+.onboard .inline-form input { flex: 1; min-width: 0; }
+.onboard-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.onboard-links .link-btn { min-height: 24px; }
 
 /* ── Create form ────────────────────────────────────── */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

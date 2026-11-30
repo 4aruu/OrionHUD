@@ -13,7 +13,7 @@ const KEYS: [string, string][] = [
   ["e or F2", "Rename"],
   [".", "Work on this task (saves where you were)"],
   ["m", "Toggle milestone"],
-  ["c", "Copy handoff brief for AI"],
+  ["c", "Copy a summary for AI"],
   ["Delete", "Delete (with undo)"],
   ["?", "This help"],
 ];

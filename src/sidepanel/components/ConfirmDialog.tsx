@@ -5,7 +5,7 @@ interface Props {
   /** Names the exact thing, e.g. Delete workflow “Payments API v2”? */
   title: string;
   children: ReactNode;
-  /** Destructive verb + noun, e.g. "Delete workflow". */
+  /** Destructive verb + noun, e.g. "Delete project". */
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;

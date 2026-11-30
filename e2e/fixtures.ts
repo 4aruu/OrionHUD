@@ -64,14 +64,14 @@ export async function openPanel(ext: LaunchedExtension): Promise<{ page: Page; e
   return { page, errors };
 }
 
-/** Create a workflow from the panel's home screen with a pasted outline. */
+/** Create a project from the panel's home screen with a pasted outline (the full form). */
 export async function createWorkflow(page: Page, name: string, plan: string): Promise<void> {
-  const first = page.getByRole("button", { name: "Create your first workflow" });
+  const first = page.getByRole("button", { name: "Plan something bigger" });
   if (await first.isVisible()) await first.click();
-  else await page.getByRole("button", { name: "New workflow" }).click();
-  await page.getByLabel("Workflow name").fill(name);
+  else await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name").fill(name);
   await page.getByLabel("Plan: one task per line, indent for subtasks").fill(plan);
-  await page.getByRole("button", { name: "Create workflow" }).click();
+  await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
 }
 
@@ -81,7 +81,7 @@ export async function createWorkflow(page: Page, name: string, plan: string): Pr
  * unattended machine can flip it mid-test.
  */
 export function resumeCard(page: Page) {
-  return page.getByRole("region", { name: /^(Current task|Welcome back)$/ });
+  return page.getByRole("region", { name: /^(Current task|Welcome back)(: .+)?$/ });
 }
 
 /** Notes and decisions sit behind the "Notes" tab under the plan; open it. */

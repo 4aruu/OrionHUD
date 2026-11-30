@@ -1,5 +1,6 @@
 import { LIMITS } from "../shared/validators";
 import { BusyButton } from "../sidepanel/components/Buttons";
+import { Keys } from "../sidepanel/components/Keys";
 import { Step } from "./Step";
 import type { StepStatus } from "./steps";
 
@@ -13,21 +14,6 @@ interface Props {
   saving: boolean;
   onSaveNow: () => void;
   onSetShortcut: () => void;
-}
-
-/** "Alt+Shift+S" as keys. macOS bindings come back as one glyph string ("⌥⇧S") and stay one key. */
-function Keys({ shortcut }: { shortcut: string }) {
-  const parts = shortcut.split("+");
-  return (
-    <>
-      {parts.map((k, i) => (
-        <span key={i}>
-          {i > 0 && "+"}
-          <kbd>{k}</kbd>
-        </span>
-      ))}
-    </>
-  );
 }
 
 /** Step 3: an optional next step, then a save point (shortcut or button). */

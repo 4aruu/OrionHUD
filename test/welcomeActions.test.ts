@@ -15,7 +15,8 @@ vi.mock("../src/shared/workflowActions", async (importOriginal) => {
       fail.cleanup ? Promise.reject(new Error("idb cleanup failed")) : real.deleteWorkflowCascade(...a),
   };
 });
-import { attachNextStep, pickUpTask, saveFromWelcome, startFromWelcome } from "../src/welcome/actions";
+import { attachNextStep, pickUpTask } from "../src/welcome/actions";
+import { saveMyPlace, startTask } from "../src/sidepanel/lib/startTask";
 import { OrionError, addTask, createWorkflow, deleteWorkflowCascade } from "../src/shared/workflowActions";
 import { getMeta, getWorkflow, listWorkflows, mutateMeta } from "../src/shared/db";
 import { findTaskNode } from "../src/shared/taskTree";
@@ -46,8 +47,8 @@ describe("welcome actions", () => {
     await mutateMeta((m) => ({ ...m, activeWorkflowId: null, currentActiveNodeId: null, lastResumeShownAt: null }));
   });
 
-  it("startFromWelcome creates one active workflow and task", async () => {
-    const { workflowId, taskId } = await startFromWelcome("Write the launch post");
+  it("startTask creates one active workflow and task", async () => {
+    const { workflowId, taskId } = await startTask("Write the launch post");
     const all = await listWorkflows();
     expect(all).toHaveLength(1);
     expect(all[0]?.name).toBe("Write the launch post");
@@ -57,29 +58,29 @@ describe("welcome actions", () => {
     expect(meta.currentActiveNodeId).toBe(taskId);
   });
 
-  it("startFromWelcome rejects a long title and writes nothing", async () => {
-    await expect(startFromWelcome("x".repeat(121))).rejects.toBeInstanceOf(OrionError);
+  it("startTask rejects a long title and writes nothing", async () => {
+    await expect(startTask("x".repeat(121))).rejects.toBeInstanceOf(OrionError);
     expect(await listWorkflows()).toEqual([]);
   });
 
-  it("startFromWelcome removes the new workflow when addTask fails", async () => {
+  it("startTask removes the new workflow when addTask fails", async () => {
     fail.addTask = true;
-    await expect(startFromWelcome("Doomed")).rejects.toThrow("idb addTask failed");
+    await expect(startTask("Doomed")).rejects.toThrow("idb addTask failed");
     expect(await listWorkflows()).toEqual([]);
   });
 
-  it("startFromWelcome removes the new workflow when startWorkflow fails", async () => {
+  it("startTask removes the new workflow when startWorkflow fails", async () => {
     fail.startWorkflow = true;
-    await expect(startFromWelcome("Doomed")).rejects.toThrow("idb startWorkflow failed");
+    await expect(startTask("Doomed")).rejects.toThrow("idb startWorkflow failed");
     expect(await listWorkflows()).toEqual([]);
   });
 
-  it("startFromWelcome rethrows the original error when the cleanup also fails, and warns about the cleanup", async () => {
+  it("startTask rethrows the original error when the cleanup also fails, and warns about the cleanup", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       fail.addTask = true;
       fail.cleanup = true;
-      await expect(startFromWelcome("Doomed")).rejects.toThrow("idb addTask failed");
+      await expect(startTask("Doomed")).rejects.toThrow("idb addTask failed");
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("[Orion Waypoint]"), expect.objectContaining({ message: "idb cleanup failed" }));
     } finally {
       warn.mockRestore();
@@ -97,7 +98,7 @@ describe("welcome actions", () => {
   });
 
   it("attachNextStep records only non-empty", async () => {
-    const { workflowId, taskId } = await startFromWelcome("Task");
+    const { workflowId, taskId } = await startTask("Task");
     const before = (await taskOf(workflowId, taskId)).savePoints.length;
     expect(await attachNextStep(workflowId, taskId, "  ")).toBe(false);
     expect((await taskOf(workflowId, taskId)).savePoints).toHaveLength(before);
@@ -107,19 +108,19 @@ describe("welcome actions", () => {
     expect(latestNextStep(t.savePoints)).toBe("Tighten the tagline");
   });
 
-  it("saveFromWelcome records one save point with the next step", async () => {
-    const { workflowId, taskId } = await startFromWelcome("Task");
+  it("saveMyPlace records one save point with the next step", async () => {
+    const { workflowId, taskId } = await startTask("Task");
     const before = (await taskOf(workflowId, taskId)).savePoints.length;
-    await saveFromWelcome(workflowId, taskId, "Task", "Email the draft");
+    await saveMyPlace(workflowId, taskId, "Task", "Email the draft");
     const t = await taskOf(workflowId, taskId);
     expect(t.savePoints).toHaveLength(before + 1);
     expect(t.savePoints[0]?.trigger).toBe("manual");
     expect(t.savePoints[0]?.nextStep).toBe("Email the draft");
   });
 
-  it("saveFromWelcome stores a null next step when empty", async () => {
-    const { workflowId, taskId } = await startFromWelcome("Task");
-    await saveFromWelcome(workflowId, taskId, "Task", "   ");
+  it("saveMyPlace stores a null next step when empty", async () => {
+    const { workflowId, taskId } = await startTask("Task");
+    await saveMyPlace(workflowId, taskId, "Task", "   ");
     expect((await taskOf(workflowId, taskId)).savePoints[0]?.nextStep).toBeNull();
   });
 });

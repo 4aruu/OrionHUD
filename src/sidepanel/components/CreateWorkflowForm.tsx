@@ -62,7 +62,7 @@ export function CreateWorkflowForm({ ui, onCreated, onCancel }: Props) {
   useEffect(() => writeDraft({ name, category, plan }), [name, category, plan]);
 
   const items = parseOutline(plan);
-  const NAME_HINT = "Name the workflow, like “Payments API v2”.";
+  const NAME_HINT = "Name the project, like “Payments API v2”.";
   const count = countOutline(items);
 
   function addDomain() {
@@ -120,7 +120,7 @@ export function CreateWorkflowForm({ ui, onCreated, onCancel }: Props) {
           ←
         </button>
         <div className="wf-title">
-          <h2>New workflow</h2>
+          <h2>Plan a project</h2>
         </div>
       </header>
 
@@ -129,7 +129,7 @@ export function CreateWorkflowForm({ ui, onCreated, onCancel }: Props) {
         <input
           ref={nameRef}
           autoFocus
-          aria-label="Workflow name"
+          aria-label="Project name"
           value={name}
           maxLength={LIMITS.workflowName}
           placeholder="Payments API v2"
@@ -199,7 +199,7 @@ export function CreateWorkflowForm({ ui, onCreated, onCancel }: Props) {
 
       <div className="field">
         <button type="button" className="section-toggle" aria-expanded={guardOpen} onClick={() => setGuardOpen((v) => !v)}>
-          <span className={`caret ${guardOpen ? "caret-open" : ""}`}>▸</span> Distraction guard <span className="muted small">{domains.length} sites</span>
+          <span className={`caret ${guardOpen ? "caret-open" : ""}`}>▸</span> Distracting sites <span className="muted small">{domains.length} sites</span>
         </button>
         {guardOpen && (
           <div className="guard">
@@ -246,7 +246,7 @@ export function CreateWorkflowForm({ ui, onCreated, onCancel }: Props) {
       )}
 
       <BusyButton className="btn btn-primary btn-full" type="submit" busy={busy}>
-        Create workflow
+        Create project
       </BusyButton>
     </form>
   );
