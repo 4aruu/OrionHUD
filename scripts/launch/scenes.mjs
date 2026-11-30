@@ -17,7 +17,7 @@ export const STORE_SHOTS = [
   { file: "screenshot-2-resume.png", title: "Come back in one click", subtitle: "Pulled away? Your tabs, AI chats and next step are waiting.", variant: 2 },
   { file: "screenshot-3-tree.png", title: "Break it down your way", subtitle: "Milestones and nested tasks, all from the keyboard.", variant: 3 },
   { file: "screenshot-4-welcome.png", title: "Start in a minute", subtitle: "Name what you're working on, save your place, done.", variant: 4, wide: true },
-  { file: "screenshot-5-private.png", title: "Private by default", subtitle: "No account. Everything stays in your browser.", variant: 5, light: true, fit: true },
+  { file: "screenshot-5-private.png", title: "Private by default", subtitle: "No account. Everything stays in your browser.", variant: 5, light: true },
 ];
 
 /**
@@ -121,11 +121,9 @@ const FAUX_PAGE = `<div class="page" aria-hidden="true">
  * One 1280×800 store screenshot: the night sky, a frosted sheet, the brand,
  * a headline and subtitle, and a browser window cropped at the bottom with
  * `src` docked right at panel width (or filling the window when `wide`).
- * `light` dresses the window for the light theme. `fit` ends the window, with
- * a bottom edge, at the height in the CSS variable --win-h (set by the
- * renderer from what the shot should show) instead of running off the sheet.
+ * `light` dresses the window for the light theme.
  */
-export function storeFrame({ title, subtitle, src, variant, wide = false, light = false, fit = false }) {
+export function storeFrame({ title, subtitle, src, variant, wide = false, light = false }) {
   const win = light
     ? { bg: "#f4f1ec", bar: "#e4ded4", dot: "#c8c0b3", line: "#e3ddd2", edge: "rgba(255, 255, 255, 0.45)", seam: "#dbd5ca" }
     : { bg: "#151619", bar: "#1d1e22", dot: "#3b3d44", line: "#202227", edge: "rgba(255, 255, 255, 0.16)", seam: "#2a2c31" };
@@ -145,7 +143,6 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
   .win { position: absolute; left: 56px; right: 56px; top: ${WINDOW_TOP}px; bottom: 0; display: flex; flex-direction: column;
     border-radius: 14px 14px 0 0; overflow: clip; background: ${win.bg}; border: 1px solid ${win.edge}; border-bottom: 0;
     box-shadow: 0 30px 80px rgba(3, 4, 16, 0.55); }
-  .win.fit { bottom: auto; height: var(--win-h, 420px); border-radius: 14px; border-bottom: 1px solid ${win.edge}; }
   .bar { flex: none; height: 30px; display: flex; align-items: center; gap: 8px; padding-left: 14px; background: ${win.bar}; }
   .bar b { width: 11px; height: 11px; border-radius: 50%; background: ${win.dot}; }
   .body { flex: 1; display: flex; min-height: 0; }
@@ -165,7 +162,7 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
     <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
     <h1>${text(title)}</h1>
     <p class="sub">${text(subtitle)}</p>
-    <div class="win${fit ? " fit" : ""}">
+    <div class="win">
       <div class="bar"><b></b><b></b><b></b></div>
       <div class="body">${wide ? `<div class="wide"><iframe src="${attr(src)}"></iframe></div>` : `${FAUX_PAGE}<div class="dock"><iframe src="${attr(src)}"></iframe></div>`}</div>
     </div>

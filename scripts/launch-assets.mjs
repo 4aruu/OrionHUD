@@ -60,8 +60,6 @@ async function requireHarness() {
 const panelUrl = (query = "?reset&seed=launch") => `${HARNESS}/${query}`;
 /** The store screenshots' panel: the launch story with no third-party product names (?nobrands). */
 const STORE_QUERY = "?reset&seed=launch&nobrands";
-/** Height of the store window's title bar (scenes.mjs .bar), above the panel. */
-const WINDOW_BAR = 30;
 
 /**
  * Third-party names in the visible text of `frame` (text scrolled or clipped
@@ -248,19 +246,14 @@ const SETUP = {
   "screenshot-5-private.png": {
     src: panelUrl(STORE_QUERY),
     scheme: "light",
-    prepare: async ({ page, frame }) => {
-      await frame.getByRole("button", { name: "All projects" }).click();
-      await frame.getByRole("button", { name: "Settings" }).click();
-      const light = frame.getByRole("group", { name: "Appearance" }).getByRole("radio", { name: "Light" });
-      await light.check();
+    // The main view in the light (Beige) theme, which the panel follows from
+    // the system setting: plan, Now card and tasks, the window running off the
+    // sheet like the others. (Settings would show the Agent bridge card, whose
+    // copy names third-party agents.)
+    prepare: async ({ frame }) => {
+      await dismissWelcomeBack(frame);
       await blurPanel(frame);
-      await scrollPanelTo(frame, 0); // the panel keeps the plan's scroll; show Settings from the top
-      // Appearance and Tab memory only: the window ends below the Tab memory
-      // card, before the Agent bridge card (whose copy names third-party agents).
-      const tabMemory = frame.locator("section.card", { has: frame.getByRole("heading", { name: "Tab memory" }) });
-      const bottom = await pageTop(tabMemory, "bottom");
-      await page.evaluate((h) => document.body.style.setProperty("--win-h", `${h}px`), Math.round(WINDOW_BAR + bottom + 14));
-      await settleLayout(frame);
+      await scrollPanelTo(frame, 0);
     },
   },
 };

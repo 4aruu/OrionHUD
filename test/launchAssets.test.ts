@@ -116,13 +116,15 @@ describe("launch assets", () => {
     for (const b of ["Claude", "Cursor", "Chrome", "Chromium", "Edge", "Firefox"]) expect(THIRD_PARTY_BRANDS).toContain(b);
   });
 
-  it("store scenes carry no third-party names, and shot 5's window ends before the Agent bridge card", () => {
+  it("store scenes carry no third-party names; every window runs off the sheet, shot 5 in the light theme", () => {
     const named = (html: string) => THIRD_PARTY_BRANDS.filter((b) => new RegExp(`(^|[^\\w])${b}(?![\\w])`).test(html.replace(ICON_DATA_URL, "")));
-    for (const s of STORE_SHOTS) expect(named(storeFrame({ ...s, src: "http://localhost:5199/?reset&seed=launch&nobrands" })), s.file).toEqual([]);
+    for (const s of STORE_SHOTS) {
+      const html = storeFrame({ ...s, src: "http://localhost:5199/?reset&seed=launch&nobrands" });
+      expect(named(html), s.file).toEqual([]);
+      expect(html, s.file).toMatch(/\.win \{[^}]*bottom: 0;/); // full height: cut off by the sheet's bottom edge
+    }
     expect(named(promoTile())).toEqual([]);
-    const private5 = STORE_SHOTS.find((s) => s.file === "screenshot-5-private.png")!;
-    expect(private5.fit).toBe(true);
-    expect(storeFrame({ ...private5, src: "x" })).toContain('<div class="win fit">');
+    expect(STORE_SHOTS.find((s) => s.file === "screenshot-5-private.png")?.light).toBe(true);
   });
 
   it("both scenes draw a five-dot trail, each dot larger and brighter than the last", () => {

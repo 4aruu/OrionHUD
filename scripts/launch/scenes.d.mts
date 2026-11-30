@@ -9,7 +9,6 @@ export interface StoreShot {
   variant: GlowVariant;
   wide?: boolean;
   light?: boolean;
-  fit?: boolean;
 }
 
 export const ICON_DATA_URL: string;
@@ -29,7 +28,6 @@ export function storeFrame(args: {
   variant: GlowVariant;
   wide?: boolean;
   light?: boolean;
-  fit?: boolean;
 }): string;
 
 export function promoTile(): string;
