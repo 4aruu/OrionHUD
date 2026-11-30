@@ -17,8 +17,20 @@ export const STORE_SHOTS = [
   { file: "screenshot-2-resume.png", title: "Come back in one click", subtitle: "Pulled away? Your tabs, AI chats and next step are waiting.", variant: 2 },
   { file: "screenshot-3-tree.png", title: "Break it down your way", subtitle: "Milestones and nested tasks, all from the keyboard.", variant: 3 },
   { file: "screenshot-4-welcome.png", title: "Start in a minute", subtitle: "Name what you're working on, save your place, done.", variant: 4, wide: true },
-  { file: "screenshot-5-private.png", title: "Private by default", subtitle: "No account. Everything stays in your browser.", variant: 5, light: true },
+  { file: "screenshot-5-private.png", title: "Private by default", subtitle: "No account. Everything stays in your browser.", variant: 5, light: true, fit: true },
 ];
+
+/**
+ * Third-party names no store image may show (the store reads screenshots as
+ * listing metadata, and a first submission was rejected for brand lists):
+ * every AI product the panel recognises (src/shared/savePoints.ts AI_HOSTS)
+ * and the agents and browsers the panel's copy mentions. Whole words, case-sensitive.
+ */
+export const THIRD_PARTY_BRANDS = Object.freeze([
+  "Claude", "ChatGPT", "OpenAI", "Gemini", "AI Studio", "Copilot", "Perplexity", "DeepSeek", "Grok", "Mistral", "v0", "Bolt",
+  "Lovable", "Cursor", "Jules", "Anthropic", "Google", "Microsoft",
+  "Chrome", "Chromium", "Edge", "Firefox", "Safari", "Opera", "Brave", "Vivaldi", "Arc",
+]);
 
 export const PROMO_FILE = "promo-small-440x280.png";
 export const PROMO_TAGLINE = "Got pulled away? Pick up exactly where you left off.";
@@ -36,8 +48,12 @@ export const BUSYWORK = Object.freeze([
 const POST_HEADLINE = "From busywork back to the breakthrough.";
 const POST_SUBTITLE = "Orion Waypoint keeps your plan in view while you work through the tasks.";
 const STAR_LABEL = "The breakthrough";
-/** The tallest panel crop (CSS px) postScene has room for between the trail and the headline. */
-export const POST_PANEL_MAX = 270;
+/**
+ * The post's layout in CSS px (rendered at 2x): its size, the panel card's top
+ * edge, and the tallest panel crop that still leaves a clear gap above the
+ * headline. scripts/launch-assets.mjs checks the measured crop against panelMax.
+ */
+export const POST_LAYOUT = Object.freeze({ width: 540, height: 675, panelTop: 250, panelMax: 262 });
 
 /** Text for element content: &, < and > escaped (quotes are fine outside attributes). */
 const text = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -105,9 +121,11 @@ const FAUX_PAGE = `<div class="page" aria-hidden="true">
  * One 1280×800 store screenshot: the night sky, a frosted sheet, the brand,
  * a headline and subtitle, and a browser window cropped at the bottom with
  * `src` docked right at panel width (or filling the window when `wide`).
- * `light` dresses the window for the light theme.
+ * `light` dresses the window for the light theme. `fit` ends the window, with
+ * a bottom edge, at the height in the CSS variable --win-h (set by the
+ * renderer from what the shot should show) instead of running off the sheet.
  */
-export function storeFrame({ title, subtitle, src, variant, wide = false, light = false }) {
+export function storeFrame({ title, subtitle, src, variant, wide = false, light = false, fit = false }) {
   const win = light
     ? { bg: "#f4f1ec", bar: "#e4ded4", dot: "#c8c0b3", line: "#e3ddd2", edge: "rgba(255, 255, 255, 0.45)", seam: "#dbd5ca" }
     : { bg: "#151619", bar: "#1d1e22", dot: "#3b3d44", line: "#202227", edge: "rgba(255, 255, 255, 0.16)", seam: "#2a2c31" };
@@ -127,6 +145,7 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
   .win { position: absolute; left: 56px; right: 56px; top: ${WINDOW_TOP}px; bottom: 0; display: flex; flex-direction: column;
     border-radius: 14px 14px 0 0; overflow: clip; background: ${win.bg}; border: 1px solid ${win.edge}; border-bottom: 0;
     box-shadow: 0 30px 80px rgba(3, 4, 16, 0.55); }
+  .win.fit { bottom: auto; height: var(--win-h, 420px); border-radius: 14px; border-bottom: 1px solid ${win.edge}; }
   .bar { flex: none; height: 30px; display: flex; align-items: center; gap: 8px; padding-left: 14px; background: ${win.bar}; }
   .bar b { width: 11px; height: 11px; border-radius: 50%; background: ${win.dot}; }
   .body { flex: 1; display: flex; min-height: 0; }
@@ -146,7 +165,7 @@ export function storeFrame({ title, subtitle, src, variant, wide = false, light 
     <div class="brand"><img src="${ICON_DATA_URL}" alt="">Orion Waypoint</div>
     <h1>${text(title)}</h1>
     <p class="sub">${text(subtitle)}</p>
-    <div class="win">
+    <div class="win${fit ? " fit" : ""}">
       <div class="bar"><b></b><b></b><b></b></div>
       <div class="body">${wide ? `<div class="wide"><iframe src="${attr(src)}"></iframe></div>` : `${FAUX_PAGE}<div class="dock"><iframe src="${attr(src)}"></iframe></div>`}</div>
     </div>
@@ -175,7 +194,7 @@ function constellation({ width, height, tasks, trail, star, label, dust, font })
     .map(([x, y, r], i) => {
       const a = 0.32 + (0.66 * i) / (trail.length - 1); // dim → bright
       const halo = i >= 2 ? `<circle cx="${x}" cy="${y}" r="${r * 3.2}" fill="url(#dot-halo)" opacity="${a * 0.8}"/>` : "";
-      return `${halo}<circle cx="${x}" cy="${y}" r="${r}" fill="#e4e7ff" opacity="${a.toFixed(2)}"/>`;
+      return `${halo}<circle class="trail-dot" cx="${x}" cy="${y}" r="${r}" fill="#e4e7ff" opacity="${a.toFixed(2)}"/>`;
     })
     .join("");
   const specks = dust.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe3ff" opacity="${r > 0.9 ? 0.75 : 0.45}"/>`).join("");
@@ -247,30 +266,30 @@ const OG_DUST = [
  */
 export function postScene({ src }) {
   const sky = constellation({
-    width: 540,
-    height: 675,
+    width: POST_LAYOUT.width,
+    height: POST_LAYOUT.height,
     font: 11.5,
     tasks: [[30, 96], [176, 70], [22, 144], [186, 100], [322, 214], [44, 222], [356, 172]],
-    trail: arc([176, 238], [206, 128], [410, 112], [2.4, 3.1, 3.8, 4.5, 5.3]),
+    trail: arc([176, 236], [206, 128], [410, 112], [2.4, 3.1, 3.8, 4.5, 5.3]),
     star: [410, 112, 21],
     label: [410, 64],
     dust: POST_DUST,
   });
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   ${BASE_CSS}
-  body { width: 540px; height: 675px; background: ${NIGHT}; }
+  body { width: ${POST_LAYOUT.width}px; height: ${POST_LAYOUT.height}px; background: ${NIGHT}; }
   ${glassBackground(1, [])}
   ${sky.css}
   .brand { position: absolute; left: 32px; top: 26px; gap: 8px; font-size: 14px; }
   .brand img { width: 24px; height: 24px; border-radius: 6px; }
   .star-label { font-size: 13px; }
-  .panel { position: absolute; left: 70px; top: 254px; width: 400px; height: var(--crop, 248px); overflow: clip;
+  .panel { position: absolute; left: 70px; top: ${POST_LAYOUT.panelTop}px; width: 400px; height: var(--crop, ${POST_LAYOUT.panelMax}px); overflow: clip;
     border-radius: 14px; background: #18191c;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 7px rgba(255, 255, 255, 0.035), 0 28px 70px rgba(3, 4, 16, 0.65), 0 0 90px rgba(${INDIGO}, 0.25); }
   .panel iframe { display: block; width: 400px; height: 700px; border: 0; }
-  .copy { position: absolute; left: 30px; right: 30px; bottom: 30px; text-align: center; }
-  h1 { font-size: 33px; line-height: 1.1; font-weight: 750; letter-spacing: -0.025em; color: #eef0ff; text-wrap: balance; }
-  .copy p { margin-top: 10px; font-size: 14.5px; line-height: 1.42; color: #b9bde0; text-wrap: balance; }
+  .copy { position: absolute; left: 30px; right: 30px; bottom: 26px; text-align: center; }
+  h1 { font-size: 33px; line-height: 1.06; font-weight: 750; letter-spacing: -0.025em; color: #eef0ff; text-wrap: balance; }
+  .copy p { max-width: 380px; margin: 9px auto 0; font-size: 14.5px; line-height: 1.4; color: #b9bde0; text-wrap: balance; }
 </style></head><body>
   <div class="sky"></div>
   ${sky.html}

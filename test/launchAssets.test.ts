@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BUSYWORK, PROMO_FILE, STORE_SHOTS, ogCard, postScene, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
+import { BUSYWORK, ICON_DATA_URL, POST_LAYOUT, PROMO_FILE, STORE_SHOTS, THIRD_PARTY_BRANDS, ogCard, postScene, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
 
 const STORE = new URL("../store/", import.meta.url);
 const SITE = new URL("../site/", import.meta.url);
@@ -105,5 +105,47 @@ describe("launch assets", () => {
     const og = ogCard();
     expect(og).toContain(HEADLINE);
     expect(og).not.toContain("<iframe");
+  });
+
+  it("the third-party name list covers every AI product the panel recognises", () => {
+    const source = readFileSync(new URL("../src/shared/savePoints.ts", import.meta.url), "utf8");
+    const vendors = [...source.matchAll(/vendor: "([^"]+)"/g)].map((m) => m[1]!);
+    expect(vendors.length).toBeGreaterThan(10); // guards the scan
+    // "GitHub Copilot" is covered by "Copilot" as a whole word.
+    for (const v of vendors) expect(THIRD_PARTY_BRANDS.some((b) => new RegExp(`(^|[^\\w])${b}(?![\\w])`).test(v)), v).toBe(true);
+    for (const b of ["Claude", "Cursor", "Chrome", "Chromium", "Edge", "Firefox"]) expect(THIRD_PARTY_BRANDS).toContain(b);
+  });
+
+  it("store scenes carry no third-party names, and shot 5's window ends before the Agent bridge card", () => {
+    const named = (html: string) => THIRD_PARTY_BRANDS.filter((b) => new RegExp(`(^|[^\\w])${b}(?![\\w])`).test(html.replace(ICON_DATA_URL, "")));
+    for (const s of STORE_SHOTS) expect(named(storeFrame({ ...s, src: "http://localhost:5199/?reset&seed=launch&nobrands" })), s.file).toEqual([]);
+    expect(named(promoTile())).toEqual([]);
+    const private5 = STORE_SHOTS.find((s) => s.file === "screenshot-5-private.png")!;
+    expect(private5.fit).toBe(true);
+    expect(storeFrame({ ...private5, src: "x" })).toContain('<div class="win fit">');
+  });
+
+  it("both scenes draw a five-dot trail, each dot larger and brighter than the last", () => {
+    for (const html of [postScene({ src: "x" }), ogCard()]) {
+      const dots = [...html.matchAll(/<circle class="trail-dot" cx="[\d.]+" cy="[\d.]+" r="([\d.]+)" fill="[^"]+" opacity="([\d.]+)"\/>/g)].map((m) => ({
+        r: Number(m[1]),
+        a: Number(m[2]),
+      }));
+      expect(dots).toHaveLength(5);
+      for (let i = 1; i < dots.length; i++) {
+        expect(dots[i]!.r, `dot ${i} radius`).toBeGreaterThan(dots[i - 1]!.r);
+        expect(dots[i]!.a, `dot ${i} opacity`).toBeGreaterThan(dots[i - 1]!.a);
+      }
+    }
+  });
+
+  it("the post's panel card takes its crop from --crop, within the layout's room; the card has no panel", () => {
+    const post = postScene({ src: "x" });
+    expect(post).toContain(`top: ${POST_LAYOUT.panelTop}px; width: 400px; height: var(--crop, ${POST_LAYOUT.panelMax}px)`);
+    expect(post).toMatch(/<div class="panel"><iframe src="x"><\/iframe><\/div>/);
+    const og = ogCard();
+    expect(og).not.toContain('class="panel"');
+    expect(og).not.toContain("--crop");
+    expect(og).not.toMatch(/<iframe|<img(?![^>]*data:image\/png)/); // only the inline brand icon
   });
 });

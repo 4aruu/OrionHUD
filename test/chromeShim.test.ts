@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../dev/chromeShim";
+import { classifyUrl } from "../src/shared/savePoints";
 
 // Everything the panel bundle can call: the panel itself plus the shared and platform code it imports.
 const sources = import.meta.glob(["../src/sidepanel/**/*.{ts,tsx}", "../src/shared/**/*.ts", "../src/platform/**/*.ts"], {
@@ -30,5 +31,19 @@ describe("dev harness chrome shim", () => {
       return typeof fn !== "function";
     });
     expect(missing).toEqual([]);
+  });
+
+  it("?nobrands: the fake window's tabs name no AI product (store screenshots)", async () => {
+    const harness = (globalThis as unknown as { __orionShim: { setUnbranded(v: boolean): void } }).__orionShim;
+    const vendors = async () => (await chrome.tabs.query({})).map((t) => classifyUrl(t.url!).vendor).filter(Boolean);
+    expect(await vendors()).toEqual(["Claude"]); // the default window has an AI chat
+    harness.setUnbranded(true);
+    try {
+      const tabs = await chrome.tabs.query({});
+      expect(tabs).toHaveLength(4);
+      expect(await vendors()).toEqual([]);
+    } finally {
+      harness.setUnbranded(false);
+    }
   });
 });

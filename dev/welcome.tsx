@@ -1,5 +1,6 @@
 // Harness for the welcome tab: /welcome.html?reset for a fresh install.
 // ?seed loads the demo data, ?tabs starts with tab memory granted,
+// ?nobrands keeps third-party product names out (store screenshots),
 // ?unbound clears the save shortcut, ?pinned starts pinned, ?window puts the
 // service worker's surface mode in "window" (Open the panel sends the message).
 // Alt+Shift+S stands in for the save-point command's extension-page fallback.
@@ -16,6 +17,7 @@ import { SURFACE_MODE_KEY } from "../src/shared/surfaceMode";
 
 interface Shim {
   setTabsGranted(v: boolean): void;
+  setUnbranded(v: boolean): void;
   setSaveShortcut(v: string | null): void;
   setPinned(v: boolean): void;
 }
@@ -36,6 +38,8 @@ async function simulateSaveCommand(): Promise<void> {
 async function boot() {
   const params = new URLSearchParams(location.search);
   shim.setTabsGranted(params.has("tabs"));
+  const unbranded = params.has("nobrands");
+  shim.setUnbranded(unbranded);
   if (params.has("unbound")) shim.setSaveShortcut(null);
   if (params.has("pinned")) shim.setPinned(true);
   if (params.has("window")) await chrome.storage.session.set({ [SURFACE_MODE_KEY]: "window" });
@@ -49,7 +53,7 @@ async function boot() {
   }
   if (params.has("seed")) {
     const { loadSeed } = await import("./loadSeed");
-    await loadSeed(params.get("seed"));
+    await loadSeed(params.get("seed"), { unbranded });
   }
   window.addEventListener("keydown", (e) => {
     if (e.altKey && e.shiftKey && e.code === "KeyS") {

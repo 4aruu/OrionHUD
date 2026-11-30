@@ -9,14 +9,16 @@ export interface StoreShot {
   variant: GlowVariant;
   wide?: boolean;
   light?: boolean;
+  fit?: boolean;
 }
 
 export const ICON_DATA_URL: string;
+export const THIRD_PARTY_BRANDS: readonly string[];
 export const STORE_SHOTS: readonly StoreShot[];
 export const PROMO_FILE: string;
 export const PROMO_TAGLINE: string;
 export const BUSYWORK: readonly string[];
-export const POST_PANEL_MAX: number;
+export const POST_LAYOUT: Readonly<{ width: number; height: number; panelTop: number; panelMax: number }>;
 
 export function glassBackground(variant: GlowVariant): string;
 
@@ -27,6 +29,7 @@ export function storeFrame(args: {
   variant: GlowVariant;
   wide?: boolean;
   light?: boolean;
+  fit?: boolean;
 }): string;
 
 export function promoTile(): string;

@@ -4,7 +4,9 @@ import { installChromeAlarmsMock } from "./chromeMock";
 import { seedLaunch } from "../dev/seedLaunch";
 import { getMeta, listWorkflows } from "../src/shared/db";
 import { findTaskNode } from "../src/shared/taskTree";
-import { latestNextStep } from "../src/shared/savePoints";
+import { classifyUrl, latestNextStep } from "../src/shared/savePoints";
+import type { IWorkflowState } from "../src/shared/types";
+import { THIRD_PARTY_BRANDS } from "../scripts/launch/scenes.mjs";
 
 describe("seedLaunch", () => {
   beforeEach(() => {
@@ -35,6 +37,35 @@ describe("seedLaunch", () => {
     expect(sp.tabs.filter((t) => t.url.startsWith("https://claude.ai/"))).toHaveLength(1);
     expect(task!.microNotes.filter((m) => m.kind === "decision")).toHaveLength(2);
     expect(wf.inbox).toHaveLength(1);
+  });
+});
+
+describe("seedLaunch({ unbranded }) for the store screenshots", () => {
+  beforeEach(() => {
+    installChromeAlarmsMock();
+  });
+
+  it("names no third-party product: the AI chat is a plain tab, and no text or link names a brand", async () => {
+    await seedLaunch({ unbranded: true });
+    const [wf] = await listWorkflows();
+    const urls: string[] = [];
+    const visit = (nodes: IWorkflowState["rootNodes"]) => {
+      for (const n of nodes) {
+        for (const sp of n.savePoints) for (const t of sp.tabs) urls.push(t.url);
+        for (const m of n.microNotes) if (m.sourceUrl) urls.push(m.sourceUrl);
+        visit(n.subTasks);
+      }
+    };
+    visit(wf!.rootNodes);
+    for (const i of wf!.inbox) if (i.sourceUrl) urls.push(i.sourceUrl);
+    expect(urls.length).toBeGreaterThan(4);
+    for (const url of urls) expect(classifyUrl(url).vendor, url).toBeNull();
+
+    const json = JSON.stringify(wf);
+    for (const brand of THIRD_PARTY_BRANDS) expect(json, brand).not.toMatch(new RegExp(`(^|[^\\w])${brand}(?![\\w])`));
+    // Still the same story: four tabs saved with the next step.
+    const task = findTaskNode(wf!.rootNodes, (await getMeta()).currentActiveNodeId!);
+    expect(task!.savePoints[0]!.tabs).toHaveLength(4);
   });
 });
 
