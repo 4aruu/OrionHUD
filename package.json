@@ -16,6 +16,8 @@
     "icons": "node scripts/render-icons.mjs",
     "icons:check": "node scripts/render-icons.mjs --check",
     "site:assets": "node scripts/launch-assets.mjs",
+    "site:dev": "vite --config vite.site.config.ts",
+    "site:build": "vite build --config vite.site.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p bridge && tsc --noEmit -p e2e",
     "test:e2e": "npm run build && playwright test"
   },
