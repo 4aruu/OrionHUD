@@ -48,8 +48,13 @@ async function boot() {
     });
   }
   if (params.has("seed")) {
-    const { seedDemo } = await import("./seed");
-    await seedDemo();
+    if (params.get("seed") === "launch") {
+      const { seedLaunch } = await import("./seedLaunch");
+      await seedLaunch();
+    } else {
+      const { seedDemo } = await import("./seed");
+      await seedDemo();
+    }
   }
   window.addEventListener("keydown", (e) => {
     if (e.altKey && e.shiftKey && e.code === "KeyS") {
