@@ -97,7 +97,7 @@ export function Settings({ workflows, ui, onBack }: Props) {
 
   async function doImport(file: File) {
     const r = await ui.run(() => importBackupFile(file));
-    if (r) ui.toast({ kind: "info", text: `Imported ${countLabel(r.imported, "workflow")}.` });
+    if (r) ui.toast({ kind: "info", text: `Imported ${countLabel(r.imported, "project")}.` });
   }
 
   function showWelcome() {
@@ -133,7 +133,7 @@ export function Settings({ workflows, ui, onBack }: Props) {
       <section className="card">
         <h3>Tab memory</h3>
         <p className="muted">
-          Save points remember the tabs and AI threads you had open for each task, so “Reopen tabs” brings them all back. Also powers the distraction guard.
+          Save points remember the tabs and AI threads you had open for each task, so “Reopen tabs” brings them all back. Also needed for the nudge on distracting sites.
           Your browser will describe this as “Read your browsing history”. Tab addresses stay on this computer, never uploaded.
         </p>
         <button className={`btn ${tabsOn ? "btn-ghost" : "btn-primary"}`} onClick={toggleTabs} disabled={tabsOn === null}>
@@ -194,7 +194,7 @@ export function Settings({ workflows, ui, onBack }: Props) {
 
       {workflows.length > 0 && (
         <section className="card">
-          <h3>Delete a workflow</h3>
+          <h3>Delete a project</h3>
           <ul className="plain">
             {workflows.map((w) => (
               <li key={w.id} className="delete-row">
@@ -210,8 +210,8 @@ export function Settings({ workflows, ui, onBack }: Props) {
 
       {pendingDelete && (
         <ConfirmDialog
-          title={`Delete workflow “${pendingDelete.name}”?`}
-          confirmLabel="Delete workflow"
+          title={`Delete project “${pendingDelete.name}”?`}
+          confirmLabel="Delete project"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => {
             setConfirmDelete(null);

@@ -95,11 +95,11 @@ export function WorkflowView({ workflow, meta, live, ui, onBack }: Props) {
   return (
     <div className="workflow">
       <header className="wf-head">
-        <button className="icon-btn" aria-label="All workflows" data-tip="All workflows" data-tip-align="start" onClick={onBack}>
+        <button className="icon-btn" aria-label="All projects" data-tip="All projects" data-tip-align="start" onClick={onBack}>
           ←
         </button>
         <div className="wf-title">
-          <div className="wf-cat">{cat?.label ?? "Workflow"}</div>
+          {cat && <div className="wf-cat">{cat.label}</div>}
           <h2>{workflow.name}</h2>
         </div>
         <button className="icon-btn" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" onClick={() => setHelp(true)}>
@@ -161,6 +161,9 @@ export function WorkflowView({ workflow, meta, live, ui, onBack }: Props) {
         onSwitch={requestSwitch}
         onHelp={() => setHelp(true)}
       />
+      {workflow.rootNodes.length === 1 && workflow.rootNodes[0]?.subTasks.length === 0 && (
+        <p className="muted small">Bigger than one sitting? Break it into steps with +.</p>
+      )}
 
       <nav className="drawer-tabs" aria-label="Notes and inbox">
         {focused && (

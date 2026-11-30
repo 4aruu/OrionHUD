@@ -3,7 +3,8 @@ import { LIMITS, validateWorkflowName } from "../shared/validators";
 import { BusyButton } from "../sidepanel/components/Buttons";
 import { useBusy } from "../sidepanel/hooks/useBusy";
 import type { Ui } from "../sidepanel/lib/ui";
-import { pickUpTask, startFromWelcome } from "./actions";
+import { startTask } from "../sidepanel/lib/startTask";
+import { pickUpTask } from "./actions";
 import { Step } from "./Step";
 import type { WelcomeState } from "./steps";
 
@@ -59,7 +60,7 @@ function StartForm({ ui, labelledBy }: { ui: Ui; labelledBy: string }) {
       inputRef.current?.focus();
       return;
     }
-    await run(() => ui.run(() => startFromWelcome(value)));
+    await run(() => ui.run(() => startTask(value)));
   }
 
   return (

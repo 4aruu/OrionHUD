@@ -13,12 +13,12 @@ Why it exists, and how it differs from tab managers, AI-memory plugins and agent
 | | |
 |---|---|
 | **Save points** | Recorded when you switch tasks, pause, go idle for 5 min, lock the screen, or the browser restarts after a crash. Each one holds your *next step*, the task's tabs, and when/why it was saved. Manual: `Alt+Shift+S` from any page. |
-| **Now strip** | The task you're on sits at the top of the panel with its one next step and **Mark done**, **Pause** and **Copy brief**. When you come back it reads "Where you left off · saved 42 min ago when you stepped away", with the breadcrumb (`Auth refactor › Token refresh`), which AI threads you had open, and **Reopen tabs** (as a named tab group). The toolbar icon shows ↩ while one is waiting. |
+| **Now strip** | The task you're on sits at the top of the panel with its one next step and **Save my place**, **Mark done**, **Pause** and **Copy summary**. When you come back it reads "Where you left off · saved 42 min ago when you stepped away", with the breadcrumb (`Auth refactor › Token refresh`), which AI threads you had open, and **Reopen tabs** (as a named tab group). The toolbar icon shows ↩ while one is waiting. |
 | **Outliner** | Subtasks on subtasks (8 levels), fully keyboard driven, grouped under each top-level task. Finished subtasks fold into a "✓ N done" line so the plan shows what's left; Undo is one click away. Progress rolls up from leaves. Finishing a task suggests what's next; finishing the last child offers to close the parent. Paste a bulleted plan from any AI chat and it becomes a task tree. |
 | **Milestones** | Flag any task (`m`). Flagged tasks show their progress right in the plan, so the big picture survives while you're deep in a leaf. |
 | **Decisions** | Select text in any AI reply or page → right-click → **Orion Waypoint › Pin as a decision**. Itemized and append-only on purpose. |
 | **Inbox** | `Alt+Shift+Q` on any page parks a side quest without leaving your task. Triage later into a task or subtask. |
-| **Handoff brief** | `c` (or Copy brief) puts a compact Markdown context block on your clipboard: path, milestone, progress, next step, decisions, open subtasks, links. Paste it into Claude, ChatGPT, Cursor, anything. |
+| **Handoff brief** | `c` (or Copy summary) puts a compact Markdown context block on your clipboard: path, milestone, progress, next step, decisions, open subtasks, links. Paste it into Claude, ChatGPT, Cursor, anything. |
 | **Timebox & distraction guard** | Optional per task timer; optional nudge after a grace period on sites you list. |
 | **Agent bridge** (optional) | Claude Code, Cursor or any MCP client can read your current task's brief, add and check off its subtasks, and log decisions. Changes show up in the panel immediately. See [Agent bridge](#agent-bridge-claude-code-cursor). |
 | **Backup** | Export/import everything as JSON (Settings). |
@@ -160,7 +160,7 @@ npm run icons:check
 
 `npm run test:e2e` builds, then drives the built extension in Playwright's Chromium (first time: `npx playwright install chromium`). Each test gets a fresh browser profile.
 
-- `e2e/panel.e2e.ts`: the side panel in a real extension page. Covers first run, creating a workflow from a pasted outline, complete and reopen (finished tasks folding into the "✓ N done" line, and Undo from the toast), Mark done on the Now strip with the offer to close the parent, adding tasks, starting, switching and pausing with next steps, notes and decisions, the inbox, reload persistence, Copy brief, backup export/delete/import, rejecting a bad backup file, and the shortcut help. It also covers undo for deleted notes and inbox items, the delete-workflow dialog (names the workflow, Cancel focused, Esc returns focus), the create form explaining a missing name and keeping a draft across a panel close, focus staying inside dialogs, and a comfort check at 360px: no text under 12px, no tap target under 24px, no sideways scroll. Fails on any console error.
+- `e2e/panel.e2e.ts`: the side panel in a real extension page. Covers first run (one line starts a task; the card doesn't repeat the header), creating a project from a pasted outline, Save my place, complete and reopen (finished tasks folding into the "✓ N done" line, and Undo from the toast), Mark done on the Now strip with the offer to close the parent, adding tasks, starting, switching and pausing with next steps, notes and decisions, the inbox, reload persistence, Copy summary, backup export/delete/import, rejecting a bad backup file, and the shortcut help. It also covers undo for deleted notes and inbox items, the delete-project dialog (names the project, Cancel focused, Esc returns focus), the create form explaining a missing name and keeping a draft across a panel close, focus staying inside dialogs, and a comfort check at 360px: no text under 12px, no tap target under 24px, no sideways scroll. Fails on any console error.
 - `e2e/bridge.e2e.ts`: the agent bridge with nothing mocked. It runs the real `orionhud-bridge install` (first with a wrong extension ID, which must show "different extension ID"), lets Chromium start the native host, and connects an MCP client to `orionhud-bridge mcp` the way Claude Code does. The agent then reads the brief, completes a subtask, adds one and logs a decision. Chrome's real side panel (driven over CDP) updates live without a reload. Scope, open-children, bad-input and "Chrome closed" errors are checked end to end.
 
   What the bridge test touches: bridge files go to a temporary folder, but on Windows Chrome only looks in the registry, so the test writes `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.orionhud.bridge`. Any existing value is saved first and restored afterwards. The extension copy used by this test has `nativeMessaging` granted up front, because automation can't click Chrome's permission prompt. That prompt is the one step still covered only by the manual checklist below.
@@ -172,7 +172,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `npm 
 ## Manual QA checklist (real Chrome, before a release)
 
 1. Load `dist/`; no errors on `chrome://extensions` (service worker "Inspect" console is clean).
-2. Create a workflow by pasting a Markdown plan; tree matches indentation.
+2. Plan something bigger: create a project by pasting a Markdown plan; tree matches indentation.
 3. Start a task (`.`), switch to another, enter a next step; old task shows the amber dot; Inspector lists the save point.
 4. Settings → Turn on tab memory → accept. Switch again; save point lists tabs; AI chat tabs show their vendor.
 5. Lock the screen for 5+ min (or `chrome://extensions` → service worker → run `chrome.idle` test); reopen panel: welcome card, ↩ badge on icon.
@@ -180,8 +180,8 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `npm 
 7. `Alt+Shift+S` on a normal page: capture box appears, Enter saves. On `chrome://settings`: notification instead.
 8. `Alt+Shift+Q`: inbox item appears with source link. `Alt+Shift+O`, and right-click toolbar icon → Open in its own window: one panel window opens at the right edge; repeating focuses it.
 9. Select text → right-click → Orion Waypoint › Pin as a decision; appears under Decisions with "source".
-10. Copy brief → paste into a chat; Markdown is intact.
-11. Export backup, delete the workflow, import the backup; everything returns (tasks come back paused).
+10. Copy summary → paste into a chat; Markdown is intact.
+11. Export backup, delete the project, import the backup; everything returns (tasks come back paused).
 12. Quit Chrome with tab memory on, restart: "browser restarted" save point with tabs.
 
 ### Agent bridge checklist (real Chrome + Claude Code)
@@ -191,13 +191,13 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm ci`, `npm 
 3. Run the copied command in the repo folder. It prints the manifest path and a `claude mcp add …` line. Click **Check again** → **Connected · bridge 0.3.0**.
 4. `npx --package=./bridge orionhud-bridge status` → "Chrome is connected (host running)".
 5. Run the printed `claude mcp add …` line. In a new Claude Code session, `/mcp` lists **orionhud** as connected with 5 tools.
-6. In the panel, create a task with two subtasks and start it (`.`). Ask Claude Code: "Use Orion Waypoint to get my current task." It calls `get_current_task`; the text matches **Copy brief**.
+6. In the panel, create a task with two subtasks and start it (`.`). Ask Claude Code: "Use Orion Waypoint to get my current task." It calls `get_current_task`; the text matches **Copy summary**.
 7. Ask: "List my open subtasks, then complete the first one." It calls `list_open_subtasks` then `complete_task`. **With the side panel open, the subtask shows as done within a second, without reloading**, and progress rolls up.
 8. Ask it to "log a decision: use exponential backoff". It appears under Decisions on the task.
 9. Ask it to add a subtask. It appears under the current task.
 10. Ask it to complete a task in a different branch (give it that task's title). It gets a scope error; that task is unchanged.
 11. Ask it to complete the parent while a child is still open: "still open" error; nothing changes.
-12. Pause the workflow in the panel. `get_current_task` now says no task is active.
+12. Pause the task in the panel. `get_current_task` now says no task is active.
 13. Quit Chrome. The next tool call says Orion Waypoint isn't reachable, without hanging. Reopen Chrome: Settings shows Connected again by itself, and tools work.
 14. Reload the extension on `chrome://extensions`; tools keep working without restarting Claude Code.
 15. Settings → **Turn off agent bridge**: status off, tools report unreachable, `status` says Chrome isn't connected.

@@ -68,7 +68,7 @@ export function TaskInspector({ workflow, task, now, ui }: { workflow: IWorkflow
             ⚑ Milestone
           </button>
           <CopyButton className="btn btn-ghost btn-sm" copy={() => copyBrief(workflow, task.id, ui, { quiet: true })}>
-            Copy brief
+            Copy summary
           </CopyButton>
         </div>
       </header>

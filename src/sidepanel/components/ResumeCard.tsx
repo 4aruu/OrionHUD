@@ -1,14 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { IAppMeta, ILiveTabs, ITaskNode, IWorkflowState } from "../../shared/types";
 import { findPath, leafProgress } from "../../shared/taskTree";
 import { latestNextStep, latestTabs, shouldShowResume } from "../../shared/savePoints";
 import { markResumeShown, recordSavePoint } from "../../shared/workflowActions";
 import { validateNextStep } from "../../shared/validators";
 import { restoreTabs } from "../../platform/tabs";
+import { getShortcut } from "../../platform/commands";
 import { clearResumeBadge, copyBrief, type Ui } from "../lib/ui";
 import { countLabel, formatAgo, formatCountdown } from "../lib/format";
+import { saveMyPlace } from "../lib/startTask";
 import { useBusy } from "../hooks/useBusy";
 import { BusyButton, CopyButton } from "./Buttons";
+import { Keys } from "./Keys";
+
+/** The save-point binding: null when unbound, undefined while loading. */
+function useSaveShortcut(enabled: boolean): string | null | undefined {
+  const [shortcut, setShortcut] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void getShortcut("save-point").then((s) => {
+      if (alive) setShortcut(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return shortcut;
+}
 
 interface Props {
   workflow: IWorkflowState;
@@ -59,8 +78,13 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
   const [saving, runSave] = useBusy();
+  const [placing, runPlace] = useBusy();
+  const shortcut = useSaveShortcut(!preview && isActive);
 
   if (!preview && !welcome && !isActive) return null;
+
+  // A one-line start names the project and its task alike; the header already shows it.
+  const titleInHeader = path.length === 1 && task.title.trim() === workflow.name.trim();
 
   const remaining =
     isActive && task.allocatedTimeMs && task.startedAt ? task.allocatedTimeMs - (now - task.startedAt) : null;
@@ -116,7 +140,10 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
   }
 
   return (
-    <section className={`now ${isActive ? "now-active" : "now-welcome"}`} aria-label={welcome ? "Welcome back" : "Current task"}>
+    <section
+      className={`now ${isActive ? "now-active" : "now-welcome"}`}
+      aria-label={`${welcome ? "Welcome back" : "Current task"}${titleInHeader ? `: ${task.title}` : ""}`}
+    >
       <div className="now-top">
         <span className="now-label">
           <span className="now-mark" aria-hidden="true" />
@@ -129,10 +156,12 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
         )}
       </div>
 
-      <button className="now-title" onClick={() => onFocus(task.id)} aria-label={`${task.title}: show in plan`}>
-        {task.isMilestone && <span className="flag" aria-label="milestone">⚑ </span>}
-        {task.title}
-      </button>
+      {!titleInHeader && (
+        <button className="now-title" onClick={() => onFocus(task.id)} aria-label={`${task.title}: show in plan`}>
+          {task.isMilestone && <span className="flag" aria-label="milestone">⚑ </span>}
+          {task.title}
+        </button>
+      )}
       {parents.length > 0 && <p className="now-path">in {parents.map((n) => n.title).join(" › ")}</p>}
 
       <div className="next-step">
@@ -188,8 +217,15 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
       <div className="now-actions">
         {isActive ? (
           <>
+            <BusyButton
+              className="btn btn-primary btn-sm"
+              busy={placing}
+              onClick={() => void runPlace(() => ui.run(() => saveMyPlace(workflow.id, task.id, task.title, nextStep ?? ""), "Saved your place."))}
+            >
+              Save my place
+            </BusyButton>
             {onDone && (
-              <button className="btn btn-primary btn-sm" onClick={onDone}>
+              <button className="btn btn-ghost btn-sm" onClick={onDone}>
                 Mark done
               </button>
             )}
@@ -204,18 +240,20 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
             Resume task
           </button>
         )}
-        <CopyButton className="btn btn-ghost btn-sm" copy={() => copyBrief(workflow, task.id, ui, { quiet: true })}>
-          Copy brief
-        </CopyButton>
       </div>
+      {isActive && shortcut && (
+        <p className="now-hint">
+          Or press <Keys shortcut={shortcut} /> on any page.
+        </p>
+      )}
 
-      {(task.subTasks.length > 0 || tabs.length > 0 || (welcome && latest)) && (
-        <p className="now-meta">
+      <p className="now-meta">
           {welcome && latest && (
             <span>
               Saved {formatAgo(now - latest.createdAt)} {TRIGGER_TEXT[latest.trigger] ?? ""}
             </span>
           )}
+          {!welcome && isActive && latest && <span>Saved {formatAgo(now - latest.createdAt)}</span>}
           {task.subTasks.length > 0 && (
             <span>
               {progress.done} of {countLabel(progress.total, "subtask")} done
@@ -236,13 +274,15 @@ export function ResumeCard({ workflow, task, isActive, meta, live, now, ui, onRe
               Reopen {tabsLabel}
             </button>
           )}
+          <CopyButton className="link-btn" copy={() => copyBrief(workflow, task.id, ui, { quiet: true })}>
+            Copy summary
+          </CopyButton>
           {welcome && (
             <button className="link-btn" onClick={() => void dismiss()}>
               Dismiss
             </button>
           )}
         </p>
-      )}
     </section>
   );
 }

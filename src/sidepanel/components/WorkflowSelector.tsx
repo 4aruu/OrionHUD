@@ -1,13 +1,20 @@
+import { useRef, useState } from "react";
 import type { IAppMeta, IWorkflowState } from "../../shared/types";
 import { leafProgress, walk } from "../../shared/taskTree";
+import { LIMITS, validateWorkflowName } from "../../shared/validators";
 import { categoryOf } from "../lib/categories";
 import { formatAgo } from "../lib/format";
+import { startTask } from "../lib/startTask";
+import type { Ui } from "../lib/ui";
+import { useBusy } from "../hooks/useBusy";
 import { BrandName } from "./BrandName";
+import { BusyButton } from "./Buttons";
 
 interface Props {
   workflows: IWorkflowState[];
   meta: IAppMeta;
   now: number;
+  ui: Ui;
   onOpen: (id: string) => void;
   onCreate: () => void;
   onSettings: () => void;
@@ -22,24 +29,76 @@ function lastSaved(wf: IWorkflowState): number | null {
   return t;
 }
 
-export function WorkflowSelector({ workflows, meta, now, onOpen, onCreate, onSettings }: Props) {
-  if (workflows.length === 0) {
-    return (
-      <div className="onboard">
-        <h2>Never lose your place again</h2>
-        <ol>
-          <li>Break your work into milestones and nested subtasks.</li>
-          <li>When you switch, step away, or close the browser, <BrandName /> saves a save point: your next step, your tabs, your AI threads.</li>
-          <li>Come back to one card that tells you exactly where you were.</li>
-        </ol>
-        <button className="btn btn-primary btn-full" onClick={onCreate}>
-          Create your first workflow
+const START_HINT = "Type what you're working on, like “Fix the login bug”.";
+
+/** The empty panel: one line starts a task, the same as the welcome tab's step 1. */
+function QuickStart({ ui, onOpen, onCreate, onSettings }: Pick<Props, "ui" | "onOpen" | "onCreate" | "onSettings">) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, run] = useBusy();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function start() {
+    if (!validateWorkflowName(value)) {
+      setError(START_HINT);
+      inputRef.current?.focus();
+      return;
+    }
+    const started = await run(() => ui.run(() => startTask(value)));
+    if (started) onOpen(started.workflowId);
+  }
+
+  return (
+    <div className="onboard">
+      <h2 id="quick-start-title">What are you working on right now?</h2>
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void start();
+        }}
+      >
+        <input
+          ref={inputRef}
+          autoFocus
+          value={value}
+          maxLength={LIMITS.workflowName}
+          placeholder="e.g. Fix the login bug"
+          aria-labelledby="quick-start-title"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "quick-start-error" : "quick-start-about"}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError(null);
+          }}
+        />
+        <BusyButton className="btn btn-primary" type="submit" busy={busy}>
+          Start
+        </BusyButton>
+      </form>
+      {error && (
+        <p id="quick-start-error" className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <p id="quick-start-about" className="muted small">
+        When you switch, step away or close the browser, <BrandName /> saves your place: your next step, your tabs and your AI chats.
+      </p>
+      <p className="onboard-links">
+        <button className="link-btn" onClick={onCreate}>
+          Plan something bigger
         </button>
-        <button className="btn btn-ghost btn-full" onClick={onSettings}>
+        <button className="link-btn" onClick={onSettings}>
           Import a backup
         </button>
-      </div>
-    );
+      </p>
+    </div>
+  );
+}
+
+export function WorkflowSelector({ workflows, meta, now, ui, onOpen, onCreate, onSettings }: Props) {
+  if (workflows.length === 0) {
+    return <QuickStart ui={ui} onOpen={onOpen} onCreate={onCreate} onSettings={onSettings} />;
   }
 
   const sorted = [...workflows].sort((a, b) => {
@@ -51,7 +110,7 @@ export function WorkflowSelector({ workflows, meta, now, onOpen, onCreate, onSet
   return (
     <div className="selector">
       <div className="selector-head">
-        <h2>Workflows</h2>
+        <h2>Projects</h2>
         <button className="icon-btn" aria-label="Settings" data-tip="Settings" onClick={onSettings}>
           ⚙
         </button>
@@ -84,7 +143,7 @@ export function WorkflowSelector({ workflows, meta, now, onOpen, onCreate, onSet
         })}
       </ul>
       <button className="btn btn-primary btn-full" onClick={onCreate}>
-        New workflow
+        New project
       </button>
     </div>
   );

@@ -61,6 +61,7 @@ function App() {
                 workflows={data.workflows}
                 meta={data.meta}
                 now={now}
+                ui={ui}
                 onOpen={(id) => go({ name: "workflow", id })}
                 onCreate={() => go({ name: "create" })}
                 onSettings={() => go({ name: "settings" })}
@@ -75,9 +76,9 @@ function App() {
                 <WorkflowView workflow={current} meta={data.meta} live={data.live} ui={ui} onBack={() => go({ name: "home" })} />
               ) : (
                 <div className="empty">
-                  <p>That workflow no longer exists.</p>
+                  <p>That project no longer exists.</p>
                   <button className="btn btn-primary btn-sm" onClick={() => go({ name: "home" })}>
-                    Back to workflows
+                    Back to projects
                   </button>
                 </div>
               ))}

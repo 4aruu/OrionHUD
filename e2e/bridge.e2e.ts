@@ -308,7 +308,7 @@ test("an agent reads the brief and checks off a subtask; the side panel updates 
 
     // 2. Bridge permission is on but nothing is installed yet.
     const side = await RealSidePanel.open(ext, panel);
-    await side.click("All workflows");
+    await side.click("All projects");
     await side.click("Settings");
     await expect.poll(() => side.text()).toContain("Bridge not installed yet");
     await expect.poll(() => side.text()).toContain(`install --extension-id ${ext.extensionId}`);

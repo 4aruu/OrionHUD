@@ -27,7 +27,7 @@ export async function copyText(text: string, ui: Ui): Promise<boolean> {
  */
 export async function copyBrief(workflow: IWorkflowState, taskId: string, ui: Ui, { quiet = false } = {}): Promise<boolean> {
   const ok = await copyText(buildBrief(workflow, taskId), ui);
-  if (ok && !quiet) ui.toast({ kind: "info", text: "Brief copied. Paste it into any AI chat or agent." });
+  if (ok && !quiet) ui.toast({ kind: "info", text: "Summary copied. Paste it into any AI chat or agent." });
   return ok;
 }
 

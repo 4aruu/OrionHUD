@@ -16,7 +16,8 @@ import { useBusy } from "../sidepanel/hooks/useBusy";
 import { useUi } from "../sidepanel/hooks/useUi";
 import { importBackupFile } from "../sidepanel/lib/backup";
 import { countLabel } from "../sidepanel/lib/format";
-import { attachNextStep, saveFromWelcome } from "./actions";
+import { saveMyPlace } from "../sidepanel/lib/startTask";
+import { attachNextStep } from "./actions";
 import { computeWelcome, type StepId, type StepStatus } from "./steps";
 import { PinStep } from "./PinStep";
 import { SaveStep } from "./SaveStep";
@@ -184,7 +185,7 @@ function Welcome() {
       // This save carries the next step itself; the shortcut path must not add it again.
       nextStepHandled.current = true;
       const ok = await ui.run(async () => {
-        await saveFromWelcome(workflow.id, task.id, task.title, draft);
+        await saveMyPlace(workflow.id, task.id, task.title, draft);
         return true;
       });
       if (!ok) nextStepHandled.current = false;
@@ -237,7 +238,7 @@ function Welcome() {
 
   async function doImport(file: File) {
     const r = await ui.run(() => importBackupFile(file));
-    if (r) ui.toast({ kind: "info", text: `Imported ${countLabel(r.imported, "workflow")}.` });
+    if (r) ui.toast({ kind: "info", text: `Imported ${countLabel(r.imported, "project")}.` });
   }
 
   if (loadError) {
@@ -289,9 +290,9 @@ function Welcome() {
             Open the panel
           </button>
           <p className="wfoot">
-            Used the unpacked version before?{" "}
+            Have a backup?{" "}
             <button className="link-btn" aria-busy={importing || undefined} onClick={() => fileRef.current?.click()}>
-              Import a backup
+              Import it
             </button>
             <input
               ref={fileRef}

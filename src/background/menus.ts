@@ -37,7 +37,7 @@ async function handle(info: chrome.contextMenus.OnClickData): Promise<void> {
   if (!text) return;
   const { workflow, task } = await getActiveContext();
   if (!workflow) {
-    await notify("orion-menu", APP_NAME, "Start a workflow first, then pin decisions to it.");
+    await notify("orion-menu", APP_NAME, "Start a task first, then pin decisions to it.");
     return;
   }
   const source = info.pageUrl ?? null;

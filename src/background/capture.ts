@@ -19,7 +19,7 @@ export const COMMAND_CAPTURE = "quick-capture";
 async function openCaptureBox(mode: CaptureMode, tab: chrome.tabs.Tab | undefined): Promise<void> {
   const { workflow, task } = await getActiveContext();
   if (!workflow) {
-    await notify("orion-no-workflow", APP_NAME, `Start a workflow in ${APP_NAME} first.`);
+    await notify("orion-no-workflow", APP_NAME, `Start a task in ${APP_NAME} first.`);
     return;
   }
   if (mode === "save" && !task) {
