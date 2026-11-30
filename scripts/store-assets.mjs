@@ -100,7 +100,7 @@ try {
     scheme: "light",
     html: frame({
       title: "Plan in steps.<br>Paste a plan from any AI.",
-      points: ["Indented lines become nested subtasks", "Pin decisions from any page with a right-click", "Copy a summary for Claude, ChatGPT or Cursor"],
+      points: ["Indented lines become nested subtasks", "Pin decisions from any page with a right-click", "Copy a summary for any AI chat or agent"],
       src: `${HARNESS}/?reset`,
       c: LIGHT,
     }),
