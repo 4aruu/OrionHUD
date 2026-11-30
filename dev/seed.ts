@@ -2,31 +2,11 @@
 // idle save point holding a next step, a Claude thread, and decisions.
 
 import { commitMeta, putWorkflows } from "../src/shared/db";
-import type { ITaskNode, IWorkflowState } from "../src/shared/types";
-
-let n = 0;
-function task(title: string, subTasks: ITaskNode[] = [], extra: Partial<ITaskNode> = {}): ITaskNode {
-  const id = `demo-${++n}`;
-  return {
-    id,
-    parentId: null,
-    title,
-    status: "PENDING",
-    allocatedTimeMs: null,
-    timeRemainingMs: null,
-    startedAt: null,
-    completedAt: null,
-    targetUrl: null,
-    isMilestone: false,
-    collapsed: false,
-    microNotes: [],
-    savePoints: [],
-    subTasks: subTasks.map((s) => ({ ...s, parentId: id })),
-    ...extra,
-  };
-}
+import type { IWorkflowState } from "../src/shared/types";
+import { makeTaskFactory } from "./seedHelpers";
 
 export async function seedDemo(): Promise<void> {
+  const task = makeTaskFactory("demo");
   const now = Date.now();
   const away = now - 42 * 60_000;
   const retry = task("Write retry test", [task("Mock 401 from /token"), task("Assert single refresh", [], { status: "DONE", completedAt: away })], {

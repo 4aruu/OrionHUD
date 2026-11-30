@@ -15,13 +15,8 @@ async function boot() {
     });
   }
   if (params.has("seed")) {
-    if (params.get("seed") === "launch") {
-      const { seedLaunch } = await import("./seedLaunch");
-      await seedLaunch();
-    } else {
-      const { seedDemo } = await import("./seed");
-      await seedDemo();
-    }
+    const { loadSeed } = await import("./loadSeed");
+    await loadSeed(params.get("seed"));
   }
   const [{ default: React }, { default: ReactDOM }, { default: App }] = await Promise.all([
     import("react"),

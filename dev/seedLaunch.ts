@@ -3,32 +3,11 @@
 // a Claude thread among four tabs, two decisions and one inbox item.
 
 import { commitMeta, putWorkflows } from "../src/shared/db";
-import type { ITaskNode, IWorkflowState } from "../src/shared/types";
-
-let n = 0;
-function task(title: string, subTasks: ITaskNode[] = [], extra: Partial<ITaskNode> = {}): ITaskNode {
-  const id = `launch-${++n}`;
-  return {
-    id,
-    parentId: null,
-    title,
-    status: "PENDING",
-    allocatedTimeMs: null,
-    timeRemainingMs: null,
-    startedAt: null,
-    completedAt: null,
-    targetUrl: null,
-    isMilestone: false,
-    collapsed: false,
-    microNotes: [],
-    savePoints: [],
-    subTasks: subTasks.map((s) => ({ ...s, parentId: id })),
-    ...extra,
-  };
-}
+import type { IWorkflowState } from "../src/shared/types";
+import { makeTaskFactory } from "./seedHelpers";
 
 export async function seedLaunch(): Promise<void> {
-  n = 0;
+  const task = makeTaskFactory("launch");
   const now = Date.now();
   const away = now - 42 * 60_000;
 
