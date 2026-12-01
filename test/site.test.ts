@@ -1,8 +1,11 @@
 /// <reference types="node" />
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import template from "../site/index.html?raw";
 import css from "../site/styles.css?raw";
+import { allowedRef, checkSite, refs } from "../site/checks.mjs";
 import { LINKS, storeButton } from "../site/links";
 import { renderPage } from "../site/render";
 import { contrast, over, parse } from "./contrast";
@@ -16,37 +19,6 @@ const STORE_ERROR = "LINKS.store must be a Chrome Web Store item URL";
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 const unset = () => renderPage(template, { ...LINKS, store: null });
 const set = () => renderPage(template, { ...LINKS, store: STORE_URL });
-
-/** Every URL the markup references: href, src and each srcset candidate. */
-function refs(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/\b(href|src|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-    const value = (m[2] ?? m[3] ?? m[4] ?? "").trim();
-    if (m[1]!.toLowerCase() === "srcset") out.push(...value.split(",").map((c) => c.trim().split(/\s+/)[0]!).filter(Boolean));
-    else out.push(value);
-  }
-  return out;
-}
-
-const ALLOWED_ORIGINS = new Set(["https://chromewebstore.google.com", "https://aaronjacobsunil.me", "https://waypoint.aaronjacobsunil.me"]);
-
-/** A same-page fragment, a root-relative path, or a URL on spec §4's allow-list (compared by parsed origin). */
-function allowedRef(ref: string): boolean {
-  if (ref.startsWith("#")) return true;
-  // Protocol-relative ("//host", and "/\host", which browsers treat the same way) leaves the site.
-  if (ref.startsWith("//") || ref.startsWith("/\\")) return false;
-  if (ref.startsWith("/")) return true;
-  let url: URL;
-  try {
-    url = new URL(ref);
-  } catch {
-    return false;
-  }
-  if (url.username !== "" || url.password !== "") return false;
-  if (ALLOWED_ORIGINS.has(url.origin)) return true;
-  if (url.origin === "https://github.com") return url.pathname === "/4aruu/OrionHUD" || url.pathname.startsWith("/4aruu/OrionHUD/");
-  return false;
-}
 
 describe("storeButton", () => {
   it("rejects non-store URLs", () => {
@@ -269,6 +241,79 @@ describe("night page contrast", () => {
   it("focus ring >= 3:1 against the page", () => {
     for (const base of ["bg", "bg-alt"]) {
       expect(contrast(color("focus"), color(base)), `focus on ${base}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe("deploy", () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+  it("pages workflow deploys site/dist", () => {
+    const pages = read(".github/workflows/pages.yml");
+    for (const needle of ["upload-pages-artifact", "path: site/dist", "deploy-pages", "npm run site:build", "npm run site:check"]) {
+      expect(pages, needle).toContain(needle);
+    }
+    expect(pages.indexOf("npm run site:check")).toBeGreaterThan(pages.indexOf("npm run site:build"));
+    expect(pages.indexOf("npm run site:check")).toBeLessThan(pages.indexOf("upload-pages-artifact"));
+    const ci = read(".github/workflows/ci.yml");
+    expect(ci).toContain("npm run site:build");
+    expect(ci.indexOf("npm run site:check")).toBeGreaterThan(ci.indexOf("npm run site:build"));
+  });
+});
+
+describe("site:check", () => {
+  const goodHtml = `<!doctype html><html lang="en"><head>
+<meta name="description" content="d" />
+<meta property="og:title" content="t" />
+<meta property="og:description" content="d" />
+<meta property="og:url" content="https://waypoint.aaronjacobsunil.me/" />
+<meta property="og:image" content="https://waypoint.aaronjacobsunil.me/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://waypoint.aaronjacobsunil.me/og.png" />
+<link rel="canonical" href="https://waypoint.aaronjacobsunil.me/" />
+<link rel="stylesheet" href="/assets/index.css" /></head><body><a href="https://github.com/4aruu/OrionHUD">x</a></body></html>`;
+
+  function fixture(opts: { html?: string; cname?: string | null; og?: boolean; extra?: string[] } = {}): string {
+    const dir = mkdtempSync(join(tmpdir(), "site-check-"));
+    writeFileSync(join(dir, "index.html"), opts.html ?? goodHtml);
+    if (opts.cname !== null) writeFileSync(join(dir, "CNAME"), opts.cname ?? "waypoint.aaronjacobsunil.me\n");
+    if (opts.og !== false) writeFileSync(join(dir, "og.png"), "png");
+    for (const extra of opts.extra ?? []) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, extra), "png");
+    }
+    return dir;
+  }
+  const failures = (opts?: Parameters<typeof fixture>[0]) => {
+    const dir = fixture(opts);
+    try {
+      return checkSite(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("passes a good build", () => {
+    expect(failures()).toEqual([]);
+  });
+
+  it("fails a deliberately bad build, one message per problem", () => {
+    const bad = goodHtml
+      .replace("</body>", '<script src="/x.js"></script><a href="https://evil.example/">e</a></body>')
+      .replaceAll("https://waypoint.aaronjacobsunil.me/og.png", "/og.png");
+    const found = failures({ html: bad, cname: "other.example", og: false, extra: ["post-1080x1350.png"] }).join("\n");
+    for (const needle of ["<script", "https://evil.example/", "absolute og:image", "CNAME must contain", "og.png is missing", "post-1080x1350.png"]) {
+      expect(found, needle).toContain(needle);
+    }
+  });
+
+  it("fails on a missing CNAME and a missing index.html", () => {
+    expect(failures({ cname: null }).join()).toContain("CNAME is missing");
+    const dir = mkdtempSync(join(tmpdir(), "site-check-"));
+    try {
+      expect(checkSite(dir).join()).toContain("index.html is missing");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
