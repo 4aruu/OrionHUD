@@ -255,6 +255,18 @@ describe("deploy", () => {
     }
     expect(pages.indexOf("npm run site:check")).toBeGreaterThan(pages.indexOf("npm run site:build"));
     expect(pages.indexOf("npm run site:check")).toBeLessThan(pages.indexOf("upload-pages-artifact"));
+    // Every build input redeploys the page.
+    const trigger = pages.slice(0, pages.indexOf("\npermissions:"));
+    for (const path of ["site/**", "vite.site.config.ts", ".github/workflows/pages.yml", "icons/icon*.png", "package.json", "package-lock.json", "scripts/site-check.mjs"]) {
+      expect(trigger, path).toContain(`"${path}"`);
+    }
+    // Least privilege: read-only at the top, Pages and OIDC only on the deploy job.
+    const top = pages.slice(pages.indexOf("\npermissions:"), pages.indexOf("\nconcurrency:"));
+    expect(top).toContain("contents: read");
+    expect(top).not.toMatch(/pages: write|id-token: write/);
+    const deploy = pages.slice(pages.indexOf("\n  deploy:"));
+    expect(deploy).toMatch(/permissions:[\s\S]*pages: write[\s\S]*id-token: write/);
+    expect(pages.slice(0, pages.indexOf("\n  deploy:"))).not.toMatch(/pages: write|id-token: write/);
     const ci = read(".github/workflows/ci.yml");
     expect(ci).toContain("npm run site:build");
     expect(ci.indexOf("npm run site:check")).toBeGreaterThan(ci.indexOf("npm run site:build"));
@@ -271,17 +283,19 @@ describe("site:check", () => {
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://waypoint.aaronjacobsunil.me/og.png" />
 <link rel="canonical" href="https://waypoint.aaronjacobsunil.me/" />
+<link rel="icon" type="image/png" href="/icon32.png" />
 <link rel="stylesheet" href="/assets/index.css" /></head><body><a href="https://github.com/4aruu/OrionHUD">x</a></body></html>`;
 
-  function fixture(opts: { html?: string; cname?: string | null; og?: boolean; extra?: string[] } = {}): string {
+  function fixture(opts: { html?: string; css?: string; cname?: string | null; og?: boolean; icon?: boolean; extra?: string[] } = {}): string {
     const dir = mkdtempSync(join(tmpdir(), "site-check-"));
     writeFileSync(join(dir, "index.html"), opts.html ?? goodHtml);
+    mkdirSync(join(dir, "assets"));
+    writeFileSync(join(dir, "assets", "index.css"), opts.css ?? "body{background:url(/bg.png)}");
+    writeFileSync(join(dir, "bg.png"), "png");
     if (opts.cname !== null) writeFileSync(join(dir, "CNAME"), opts.cname ?? "waypoint.aaronjacobsunil.me\n");
     if (opts.og !== false) writeFileSync(join(dir, "og.png"), "png");
-    for (const extra of opts.extra ?? []) {
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, extra), "png");
-    }
+    if (opts.icon !== false) writeFileSync(join(dir, "icon32.png"), "png");
+    for (const extra of opts.extra ?? []) writeFileSync(join(dir, extra), "png");
     return dir;
   }
   const failures = (opts?: Parameters<typeof fixture>[0]) => {
@@ -297,12 +311,38 @@ describe("site:check", () => {
     expect(failures()).toEqual([]);
   });
 
+  it("passes harmless re-ordering and re-quoting of meta attributes", () => {
+    const reordered = goodHtml
+      .replace('<meta property="og:image" content="https://waypoint.aaronjacobsunil.me/og.png" />', "<meta content='https://waypoint.aaronjacobsunil.me/og.png' property='og:image'>")
+      .replace('<link rel="canonical" href="https://waypoint.aaronjacobsunil.me/" />', '<link href="https://waypoint.aaronjacobsunil.me/" rel=canonical>');
+    expect(reordered).not.toBe(goodHtml);
+    expect(failures({ html: reordered })).toEqual([]);
+  });
+
   it("fails a deliberately bad build, one message per problem", () => {
     const bad = goodHtml
       .replace("</body>", '<script src="/x.js"></script><a href="https://evil.example/">e</a></body>')
       .replaceAll("https://waypoint.aaronjacobsunil.me/og.png", "/og.png");
-    const found = failures({ html: bad, cname: "other.example", og: false, extra: ["post-1080x1350.png"] }).join("\n");
-    for (const needle of ["<script", "https://evil.example/", "absolute og:image", "CNAME must contain", "og.png is missing", "post-1080x1350.png"]) {
+    const found = failures({
+      html: bad,
+      css: '@import "https://evil.example/a.css"; body{background:url(https://evil.example/b.png)}',
+      cname: "other.example",
+      og: false,
+      icon: false,
+      extra: ["post-1080x1350.png"],
+    }).join("\n");
+    for (const needle of [
+      "<script",
+      "https://evil.example/",
+      "og:image meta tag",
+      "twitter:image meta tag",
+      "CNAME must contain",
+      "og.png is missing",
+      "/icon32.png, which is not in the build",
+      "uses @import",
+      "external url(): https://evil.example/b.png",
+      "post-1080x1350.png",
+    ]) {
       expect(found, needle).toContain(needle);
     }
   });

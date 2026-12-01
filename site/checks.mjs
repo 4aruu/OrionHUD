@@ -1,6 +1,6 @@
 // Shared by test/site.test.ts (the rendered template) and scripts/site-check.mjs (the built site/dist).
 // Plain .mjs so the script runs under bare node; types live in checks.d.mts.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SITE_ORIGIN = "https://waypoint.aaronjacobsunil.me";
@@ -35,16 +35,34 @@ export function allowedRef(ref) {
   return false;
 }
 
-const REQUIRED_META = [
-  ['name="description"', "description"],
-  ['property="og:title"', "og:title"],
-  ['property="og:description"', "og:description"],
-  [`property="og:url" content="${SITE_ORIGIN}/"`, "og:url"],
-  [`property="og:image" content="${SITE_ORIGIN}/og.png"`, "absolute og:image"],
-  ['name="twitter:card" content="summary_large_image"', "twitter:card"],
-  [`name="twitter:image" content="${SITE_ORIGIN}/og.png"`, "absolute twitter:image"],
-  [`rel="canonical" href="${SITE_ORIGIN}/"`, "canonical link"],
+/** Attribute maps (lower-cased names) for every `<tag ...>` in the markup. */
+function tags(html, tag) {
+  const out = [];
+  for (const m of html.matchAll(new RegExp(`<${tag}\\b([^>]*)>`, "gi"))) {
+    const attrs = {};
+    for (const a of m[1].matchAll(/([^\s=/"']+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? "";
+    }
+    out.push(attrs);
+  }
+  return out;
+}
+
+// [tag, key attribute, key value, value attribute, expected value (null: any non-empty)]
+const REQUIRED = [
+  ["meta", "name", "description", "content", null],
+  ["meta", "property", "og:title", "content", null],
+  ["meta", "property", "og:description", "content", null],
+  ["meta", "property", "og:url", "content", `${SITE_ORIGIN}/`],
+  ["meta", "property", "og:image", "content", `${SITE_ORIGIN}/og.png`],
+  ["meta", "name", "twitter:card", "content", "summary_large_image"],
+  ["meta", "name", "twitter:image", "content", `${SITE_ORIGIN}/og.png`],
+  ["link", "rel", "canonical", "href", `${SITE_ORIGIN}/`],
 ];
+
+function listFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]));
+}
 
 /** Checks a built site folder. Returns one message per failure; empty means it is good to deploy. */
 export function checkSite(dist) {
@@ -57,9 +75,26 @@ export function checkSite(dist) {
     if (/<script/i.test(html)) failures.push("index.html contains <script; the page must ship no JavaScript");
     for (const ref of new Set(refs(html))) {
       if (!allowedRef(ref)) failures.push(`index.html references a link outside the allow-list: ${ref}`);
+      else if (ref.startsWith("/")) {
+        const path = ref.split(/[?#]/)[0];
+        if (path !== "/" && !existsSync(join(dist, path))) failures.push(`index.html references ${ref}, which is not in the build`);
+      }
     }
-    for (const [needle, label] of REQUIRED_META) {
-      if (!html.includes(needle)) failures.push(`index.html is missing the ${label} tag (${needle})`);
+    for (const [tag, keyAttr, keyValue, valueAttr, expected] of REQUIRED) {
+      const found = tags(html, tag).filter((a) => a[keyAttr]?.toLowerCase() === keyValue);
+      const ok = found.some((a) => (expected === null ? (a[valueAttr] ?? "") !== "" : a[valueAttr] === expected));
+      if (!ok) failures.push(`index.html is missing the ${keyValue} ${tag} tag${expected === null ? "" : ` with ${valueAttr} ${expected}`}`);
+    }
+  }
+  if (existsSync(dist)) {
+    for (const file of listFiles(dist).filter((f) => f.endsWith(".css"))) {
+      const css = readFileSync(file, "utf8");
+      if (/@import/i.test(css)) failures.push(`${file} uses @import`);
+      for (const m of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi)) {
+        const target = (m[1] ?? m[2] ?? m[3] ?? "").trim();
+        const local = target.startsWith("data:") || target.startsWith("#") || (target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/\\"));
+        if (!local && !target.startsWith(`${SITE_ORIGIN}/`)) failures.push(`${file} has an external url(): ${target}`);
+      }
     }
   }
   const cname = join(dist, "CNAME");
