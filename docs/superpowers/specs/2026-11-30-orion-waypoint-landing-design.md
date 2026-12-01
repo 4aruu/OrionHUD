@@ -135,6 +135,8 @@ left, no panel (too small at preview size) *(my call)*. `site/public/og.png`.
 
 ## 4. The landing page (Night, Zen Reader structure)
 
+> **Superseded by the de-slop pass (see PR, branch `claude/orion-waypoint-deslop`):** no eyebrow pill, one amber primary per call to action with a plain "Coming soon" note, a "Works on" row of browser logos, and three panel-crop rows (plan → save → come back) in place of the six feature cards. `site/index.html` and `test/site.test.ts` are the current outline; the section below is kept as the original record.
+
 One static page; system fonts only (a serif stack for headings, e.g. `ui-serif, Georgia, serif`, to echo the
 calm Zen feel without downloading a font *(my call)*); no JavaScript required.
 

@@ -298,7 +298,7 @@ export function postScene({ src }) {
 </body></html>`;
 }
 
-/** Only the panel, 400 px wide as docked, on its own background: the landing page's panel-after.png. */
+/** Only the panel, 400 px wide as docked, on its own background: the landing page's panel crops (site/public/panel-*.png). */
 export function panelOnly({ src }) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin: 0; } html, body { overflow: clip; background: #18191c; }

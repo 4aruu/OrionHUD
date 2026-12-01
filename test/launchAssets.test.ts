@@ -95,6 +95,13 @@ describe("launch assets", () => {
     expect(pngSize("public/panel-after.png", SITE)[0]).toBeGreaterThanOrEqual(600);
   });
 
+  it("the landing page's row crops exist, rendered at 2x from the 400 px panel", () => {
+    for (const name of ["panel-tree.png", "panel-save.png", "panel-resume.png"]) {
+      expect(existsSync(new URL(`public/${name}`, SITE)), `site/public/${name} missing`).toBe(true);
+      expect(pngSize(`public/${name}`, SITE)[0], name).toBe(800);
+    }
+  });
+
   it("post scene tells the story", () => {
     expect(BUSYWORK).toEqual(BUSYWORK_SPEC);
     const post = postScene({ src: "x" });

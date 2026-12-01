@@ -1,7 +1,7 @@
 // Launch images, rendered around the real side panel and welcome tab from the
 // dev harness: five 1280x800 Chrome Web Store screenshots, the 440x280 promo
 // tile, the 1080x1350 LinkedIn post, the 1200x627 link-preview card and the
-// landing page's panel crop (scenes and copy in scripts/launch/scenes.mjs).
+// landing page's panel crops (scenes and copy in scripts/launch/scenes.mjs).
 //
 //   npm run harness            (in another terminal, serves http://localhost:5199)
 //   npm run site:assets
@@ -10,8 +10,8 @@
 // e.g. HARNESS_URL=http://localhost:5201 npm run site:assets
 //
 // Writes store/screenshot-*.png, store/promo-small-440x280.png,
-// site/launch/post-1080x1350.png, site/public/og.png and
-// site/public/panel-after.png, all or nothing: images render to a temporary
+// site/launch/post-1080x1350.png, site/public/og.png and the landing page's
+// panel crops (site/public/panel-*.png), all or nothing: images render to a temporary
 // folder and are put in place (copied beside their destinations as .new, then
 // renamed over them) only when every one of them succeeded. The harness must
 // be this checkout's: its dev files are compared with the ones on disk.
@@ -192,6 +192,63 @@ async function panelCrop(frame) {
   return crop;
 }
 
+/**
+ * Pause the task, step away for 42 minutes, open the panel again: the
+ * "Where you left off" card. `query` is the reopened panel's (?nobrands for the store).
+ */
+async function stepAwayAndBack(context, frame, query) {
+  await frame.getByRole("button", { name: "Pause", exact: true }).click();
+  await frame.getByLabel("Next step for the task you're leaving").fill("Handle concurrent edits");
+  await frame.getByRole("button", { name: "Save & pause" }).click();
+  await frame.getByText("Where you left off").waitFor();
+  await context.clock.setFixedTime(CLOCK + 42 * 60_000);
+  await frame.goto(panelUrl(query));
+  await frame.waitForSelector("#root > *");
+  await stripHarnessBorder(frame);
+  // Nothing is active, so the panel opens on the project list.
+  await frame.getByRole("button", { name: /^Real-time sync engine/ }).click();
+  await frame.getByText("Where you left off").waitFor();
+}
+
+/**
+ * Show the done task; from the keyboard, add two subtasks under the active
+ * one (Shift+Enter, type, Enter, type, Enter, Esc) and fold "Sync protocol"
+ * (↓ to it, ←); go back up to the active task and let go of the keyboard (no
+ * focus ring).
+ */
+async function breakItDown(page, frame) {
+  /** Arrow up or down until the row named `name` has the keyboard cursor. */
+  const moveTo = async (name, key) => {
+    const row = frame.getByRole("treeitem", { name, selected: true });
+    for (let i = 0; i < 8 && (await row.count()) === 0; i++) await page.keyboard.press(key);
+    await row.waitFor();
+  };
+  await frame.getByRole("button", { name: "Show 1 done in Conflict resolution" }).click();
+  await frame.getByRole("tree").focus();
+  await page.keyboard.press("Shift+Enter");
+  for (const title of ["Handle concurrent edits", "Tombstones for deletes"]) {
+    const input = frame.getByLabel("New task title");
+    await input.pressSequentially(title);
+    await input.press("Enter");
+    await frame.getByRole("treeitem", { name: title }).waitFor();
+  }
+  await page.keyboard.press("Escape");
+  await frame.getByLabel("New task title").waitFor({ state: "detached" });
+  await moveTo("Sync protocol", "ArrowDown");
+  await page.keyboard.press("ArrowLeft");
+  await frame.getByRole("treeitem", { name: "Sync protocol", expanded: false }).waitFor();
+  await moveTo("Write the merge function", "ArrowUp");
+  await blurPanel(frame);
+  await settleLayout(frame);
+}
+
+/** A clip of the panel (400 px wide) from its top to the bottom of the task card: Now, or Where you left off. */
+async function toCardBottom(frame) {
+  await scrollPanelTo(frame, 0);
+  const bottom = await frame.locator("section.now").evaluate((el) => el.getBoundingClientRect().bottom);
+  return { clip: { x: 0, y: 0, width: 400, height: Math.ceil(bottom) } };
+}
+
 /** What each store screenshot loads and does in the real UI before the capture, by file name. */
 const SETUP = {
   "screenshot-1-plan.png": {
@@ -202,51 +259,13 @@ const SETUP = {
     // ?notabs: tab memory off, so the pause doesn't save the harness's fake
     // window (another story's tabs); the seed's save point keeps its 4 tabs.
     src: panelUrl(`${STORE_QUERY}&notabs`),
-    // Pause the task, step away for 42 minutes, open the panel again.
-    prepare: async ({ context, frame }) => {
-      await frame.getByRole("button", { name: "Pause", exact: true }).click();
-      await frame.getByLabel("Next step for the task you're leaving").fill("Handle concurrent edits");
-      await frame.getByRole("button", { name: "Save & pause" }).click();
-      await frame.getByText("Where you left off").waitFor();
-      await context.clock.setFixedTime(CLOCK + 42 * 60_000);
-      await frame.goto(panelUrl("?nobrands"));
-      await frame.waitForSelector("#root > *");
-      await stripHarnessBorder(frame);
-      // Nothing is active, so the panel opens on the project list.
-      await frame.getByRole("button", { name: /^Real-time sync engine/ }).click();
-      await frame.getByText("Where you left off").waitFor();
-    },
+    prepare: async ({ context, frame }) => stepAwayAndBack(context, frame, "?nobrands"),
   },
   "screenshot-3-tree.png": {
     src: panelUrl(STORE_QUERY),
-    // Show the done task; from the keyboard, add two subtasks under the active
-    // one (Shift+Enter, type, Enter, type, Enter, Esc) and fold "Sync protocol"
-    // (↓ to it, ←); go back up to the active task, let go of the keyboard (no
-    // focus ring) and scroll the whole plan into view, its heading just below the bar.
+    // The keyboard edits, then scroll the whole plan into view, its heading just below the bar.
     prepare: async ({ page, frame }) => {
-      /** Arrow up or down until the row named `name` has the keyboard cursor. */
-      const moveTo = async (name, key) => {
-        const row = frame.getByRole("treeitem", { name, selected: true });
-        for (let i = 0; i < 8 && (await row.count()) === 0; i++) await page.keyboard.press(key);
-        await row.waitFor();
-      };
-      await frame.getByRole("button", { name: "Show 1 done in Conflict resolution" }).click();
-      await frame.getByRole("tree").focus();
-      await page.keyboard.press("Shift+Enter");
-      for (const title of ["Handle concurrent edits", "Tombstones for deletes"]) {
-        const input = frame.getByLabel("New task title");
-        await input.pressSequentially(title);
-        await input.press("Enter");
-        await frame.getByRole("treeitem", { name: title }).waitFor();
-      }
-      await page.keyboard.press("Escape");
-      await frame.getByLabel("New task title").waitFor({ state: "detached" });
-      await moveTo("Sync protocol", "ArrowDown");
-      await page.keyboard.press("ArrowLeft");
-      await frame.getByRole("treeitem", { name: "Sync protocol", expanded: false }).waitFor();
-      await moveTo("Write the merge function", "ArrowUp");
-      await blurPanel(frame);
-      await settleLayout(frame);
+      await breakItDown(page, frame);
       await scrollPanelTo(frame, (await pageTop(frame.getByRole("heading", { name: "Plan" }))) - 14);
     },
   },
@@ -374,6 +393,56 @@ const jobs = [
       await dismissWelcomeBack(frame);
       await blurPanel(frame);
       return { clip: { x: 0, y: 0, width: 400, height: await panelCrop(frame) } };
+    },
+  },
+  // The landing page's three rows, at 2x on the dark panel, in story order: plan the work,
+  // save your place when you're pulled away, come back 42 minutes later. The website isn't
+  // store metadata, so these use the branded story (the AI chat is a Claude thread).
+  {
+    // Row 1: the plan after screenshot 3's keyboard edits, from its heading to the last milestone.
+    out: "site/public/panel-tree.png",
+    html: panelOnly({ src: panelUrl() }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ page, frame }) => {
+      await breakItDown(page, frame);
+      // Scroll as far toward the plan as the page allows (it may stop short), then measure in the window.
+      await scrollPanelTo(frame, (await pageTop(frame.locator(".plan-head"))) - 16);
+      const top = Math.floor((await frame.locator(".plan-head").evaluate((el) => el.getBoundingClientRect().top)) - 16);
+      const bottom = Math.ceil((await frame.locator(".group").last().evaluate((el) => el.getBoundingClientRect().bottom)) + 16);
+      if (top < 0 || bottom > 700) throw new Error(`the plan spans ${top}–${bottom} px of the 700 px window`);
+      return { clip: { x: 0, y: top, width: 400, height: bottom - top } };
+    },
+  },
+  {
+    // Row 2: the save moment. Pause, and the panel asks for the next step (typed, not yet saved),
+    // in place of the Now card; cut under the prompt.
+    out: "site/public/panel-save.png",
+    html: panelOnly({ src: panelUrl() }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ frame }) => {
+      await dismissWelcomeBack(frame);
+      await frame.getByRole("button", { name: "Pause", exact: true }).click();
+      await frame.getByLabel("Next step for the task you're leaving").fill("Handle concurrent edits");
+      await scrollPanelTo(frame, 0);
+      const bottom = await frame.locator(".switch-prompt").evaluate((el) => el.parentElement.getBoundingClientRect().bottom);
+      return { clip: { x: 0, y: 0, width: 400, height: Math.ceil(bottom) } };
+    },
+  },
+  {
+    // Row 3: back after 42 minutes, the "Where you left off" card with Resume task and Reopen tabs.
+    out: "site/public/panel-resume.png",
+    html: panelOnly({ src: panelUrl("?reset&seed=launch&notabs") }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ context, frame }) => {
+      await stepAwayAndBack(context, frame, "");
+      await blurPanel(frame);
+      return toCardBottom(frame);
     },
   },
 ];

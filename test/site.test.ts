@@ -16,6 +16,23 @@ const SUBTITLE = "Orion Waypoint keeps your plan in view while you work through 
 const STORE_URL = "https://chromewebstore.google.com/detail/orion-waypoint/" + "a".repeat(32);
 const STORE_ERROR = "LINKS.store must be a Chrome Web Store item URL";
 
+const BROWSERS = [
+  ["chrome", "Chrome"],
+  ["edge", "Edge"],
+  ["brave", "Brave"],
+  ["opera", "Opera"],
+  ["vivaldi", "Vivaldi"],
+  ["arc", "Arc"],
+] as const;
+/** The real panel crops on the page, in page order (scripts/launch-assets.mjs renders them). */
+const PANEL_IMAGES = ["panel-after.png", "panel-tree.png", "panel-save.png", "panel-resume.png"] as const;
+/** The rows tell one timeline: plan the work, save your place, come back. */
+const ROWS = [
+  "Break it down without leaving the keyboard.",
+  "Stepping away takes one line.",
+  "Coming back takes one click.",
+] as const;
+
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 const unset = () => renderPage(template, { ...LINKS, store: null });
 const set = () => renderPage(template, { ...LINKS, store: STORE_URL });
@@ -35,32 +52,134 @@ describe("storeButton", () => {
     expect(html).not.toContain('a"b');
   });
 
-  it("is a disabled button while the listing isn't public", () => {
+  it("is a plain-text note, not a button, while the listing isn't public", () => {
     const { html } = storeButton(null);
-    expect(html).toMatch(/^<button[^>]*\bdisabled\b/);
-    expect(html).toContain("Coming soon to the Chrome Web Store");
+    expect(html).toBe('<p class="store-note">Coming soon to the Chrome Web Store</p>');
+  });
+
+  it("is the solid primary link once the listing is public", () => {
+    expect(storeButton(STORE_URL).html).toBe(`<a class="btn btn-primary" href="${STORE_URL}">Add to Chrome — free</a>`);
   });
 });
+
+/** The inner HTML of every `<div class="actions">` (the hero's and the closing section's). */
+const actionGroups = (page: string) => [...page.matchAll(/<div class="actions">([\s\S]*?)<\/div>/g)].map((m) => m[1]!);
 
 describe("landing page", () => {
   it("ships in the coming-soon state", () => {
     expect(LINKS.store).toBeNull();
   });
 
-  it("store button: unset → coming soon, both places", () => {
+  it("each call to action has one solid primary and at most one quiet text link", () => {
+    for (const page of [unset(), set()]) {
+      const groups = actionGroups(page);
+      expect(groups).toHaveLength(2); // hero, closing
+      for (const g of groups) {
+        expect(count(g, 'class="btn btn-primary"'), g).toBe(1);
+        expect(count(g, 'class="text-link"'), g).toBeLessThanOrEqual(1);
+        expect(count(g, "<a "), g).toBe(count(g, 'class="btn btn-primary"') + count(g, 'class="text-link"'));
+      }
+      expect(page).not.toMatch(/<button\b|\bdisabled\b|btn-secondary|btn-soon/);
+    }
+  });
+
+  it("store unset → GitHub is the primary, the store a plain note, both places", () => {
     const page = unset();
-    expect(count(page, "Coming soon to the Chrome Web Store")).toBe(2);
-    expect(count(page, "View on GitHub")).toBe(1);
+    const github = `<a class="btn btn-primary" href="${LINKS.github}">View on GitHub</a>`;
+    const note = '<p class="store-note">Coming soon to the Chrome Web Store</p>';
+    expect(count(page, github)).toBe(2);
+    expect(count(page, note)).toBe(2);
+    expect(count(page, "View on GitHub")).toBe(2);
+    const [hero, closing] = actionGroups(page);
+    expect(hero).toContain('<a class="text-link" href="#how">See how it works <span aria-hidden="true">↓</span></a>');
+    expect(closing).not.toContain("text-link");
     expect(page).not.toContain("chromewebstore.google.com");
     expect(page).not.toContain("Add to Chrome");
   });
 
-  it("store button: set → add to chrome, both places", () => {
+  it("store set → Add to Chrome is the primary, GitHub the quiet link, both places", () => {
     const page = set();
-    expect(count(page, "Add to Chrome — free")).toBe(2);
+    expect(count(page, `<a class="btn btn-primary" href="${STORE_URL}">Add to Chrome — free</a>`)).toBe(2);
+    expect(count(page, `<a class="text-link" href="${LINKS.github}">View on GitHub</a>`)).toBe(2);
+    expect(count(page, "View on GitHub")).toBe(2);
+    // The hero keeps one quiet link, so "See how it works" gives way to GitHub.
+    expect(page).not.toContain("See how it works");
     expect(page).not.toContain("Coming soon");
-    expect(page).not.toContain("View on GitHub");
-    expect(page).toContain(`href="${STORE_URL}"`);
+    expect(page).not.toContain("store-note");
+  });
+
+  it("no eyebrow pill, no bordered nav pill", () => {
+    for (const page of [unset(), set()]) {
+      expect(page).not.toContain('class="pill"');
+      expect(page).not.toContain("FOR ALL CHROMIUM-BASED BROWSERS");
+    }
+    expect(css).not.toMatch(/\.pill\b/);
+    const nav = /\.nav-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(nav).not.toBe("");
+    expect(nav).not.toMatch(/border|background|border-radius/);
+    // Still a comfortable tap target.
+    for (const rule of ["display: inline-flex", "align-items: center", "min-height: 40px"]) expect(nav, rule).toContain(rule);
+  });
+
+  it("every colour token in :root is used", () => {
+    const root = /:root\s*\{([^}]*)\}/.exec(css)![1]!;
+    for (const m of root.matchAll(/--([\w-]+)\s*:/g)) {
+      expect(css, `--${m[1]}`).toContain(`var(--${m[1]})`);
+    }
+  });
+
+  it("works on: six self-hosted browser logos with names", () => {
+    const page = unset();
+    expect(page).not.toContain("Works on: Chrome");
+    for (const [slug, name] of BROWSERS) {
+      expect(page, slug).toContain(`<img src="/browsers/${slug}.svg" width="28" height="28" alt="${name}" />`);
+      const svg = readFileSync(new URL(`../site/public/browsers/${slug}.svg`, import.meta.url), "utf8");
+      expect(svg, slug).toMatch(/^<svg\b/);
+      // Vetted as-is: no scripts, no external references, no styles that could load anything.
+      expect(svg, slug).not.toMatch(/<script|<style|<foreignObject|\bon\w+=|(href|src)="(?!#)|url\((?!#)/i);
+    }
+    expect(count(page, 'src="/browsers/')).toBe(BROWSERS.length);
+    // The MIT notice and the Commons credit ship beside the logos (site/public → dist/browsers/LICENSE).
+    const notice = readFileSync(new URL("../site/public/browsers/LICENSE", import.meta.url), "utf8");
+    for (const needle of ["MIT License", "Copyright (c) Cătălin Mariș", "The above copyright notice and this permission notice shall be included", "alrra/browser-logos", "Wikimedia Commons", "arc.svg"]) {
+      expect(notice, needle).toContain(needle);
+    }
+    for (const [slug] of BROWSERS) expect(notice, slug).toContain(`${slug}.svg`);
+    // Website only: the store images never show other browsers' logos.
+    for (const file of ["../scripts/launch-assets.mjs", "../scripts/launch/scenes.mjs"]) {
+      expect(readFileSync(new URL(file, import.meta.url), "utf8"), file).not.toContain("browsers/");
+    }
+  });
+
+  it("panel images: real crops at 2x, sized, described, lazy below the fold", () => {
+    const page = unset();
+    for (const name of PANEL_IMAGES) {
+      const tag = new RegExp(`<img src="/${name}" width="(\\d+)" height="(\\d+)" loading="lazy" decoding="async" alt="([^"]*)"`).exec(page);
+      expect(tag, name).not.toBeNull();
+      const [, w, h, alt] = tag!;
+      expect(alt!.length, `${name} alt`).toBeGreaterThanOrEqual(40);
+      const png = readFileSync(new URL(`../site/public/${name}`, import.meta.url));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], name).toEqual([2 * Number(w), 2 * Number(h)]);
+    }
+  });
+
+  it("three alternating rows, not a card grid; plain headings", () => {
+    const page = unset();
+    expect(count(page, 'class="feature"')).toBe(0);
+    expect(count(page, 'class="row"')).toBe(3);
+    // Plain statements, in order, and none of them a question-then-answer.
+    const headings = [...page.matchAll(/<div class="row">[\s\S]*?<h3>([^<]*)<\/h3>/g)].map((m) => m[1]);
+    expect(headings).toEqual([...ROWS]);
+    for (const h of headings) expect(h, h).not.toContain("?");
+    expect(page).not.toContain("panel-now.png");
+    for (const stale of ["Built for getting pulled away", "Questions, answered", "No account, no servers, no tracking", "feature-icon"]) {
+      expect(page, stale).not.toContain(stale);
+    }
+  });
+
+  it("one soft glow behind the hero, no stars", () => {
+    expect(count(css, "radial-gradient")).toBe(1);
+    expect(css).not.toMatch(/\.sky::after|\.closing::before/);
   });
 
   it("the link allow-list compares origins, not prefixes", () => {
@@ -119,7 +238,7 @@ describe("landing page", () => {
 
   it("leaves no placeholder behind, and refuses a template without them", () => {
     for (const page of [unset(), set()]) expect(page).not.toMatch(/%[A-Z_]+%/);
-    expect(() => renderPage("<p>no placeholders</p>", LINKS)).toThrow(/%STORE_BUTTON%/);
+    expect(() => renderPage("<p>no placeholders</p>", LINKS)).toThrow(/%HERO_ACTIONS%/);
   });
 
   it("metadata", () => {
@@ -147,20 +266,24 @@ describe("landing page", () => {
   it("follows the spec's page outline", () => {
     const page = unset();
     const order = [
-      "FOR ALL CHROMIUM-BASED BROWSERS",
       HEADLINE,
+      SUBTITLE,
+      "View on GitHub",
       'href="#how"',
-      "Alt+Shift+S</kbd> to save your place · everything stays local",
-      "Works on: Chrome · Edge · Brave · Opera · Vivaldi · Arc",
+      "Coming soon to the Chrome Web Store",
+      "Works on",
+      ...BROWSERS.map(([slug]) => `src="/browsers/${slug}.svg"`),
       'id="how"',
       "Week 6",
       'src="/panel-after.png"',
-      "Plan in sight",
-      "Save points",
-      "Welcome back",
-      "AI chats remembered",
-      "Keyboard outliner",
-      "Private by default",
+      ROWS[0],
+      'src="/panel-tree.png"',
+      ROWS[1],
+      "<kbd>Alt+Shift+S</kbd>",
+      'src="/panel-save.png"',
+      ROWS[2],
+      'src="/panel-resume.png"',
+      ">Questions</h2>",
       "Is it free?",
       "Where is my data stored?",
       "Which browsers",
@@ -176,13 +299,12 @@ describe("landing page", () => {
       expect(next, `"${needle}" missing or out of order`).toBeGreaterThan(at);
       at = next;
     }
-    expect(count(page, 'class="feature"')).toBe(6);
     // One <main> holding everything between the site header and the footer.
     expect(count(page, "<main")).toBe(1);
     const pos = (needle: string) => page.indexOf(needle);
     expect(pos("</header>")).toBeGreaterThan(-1);
     expect(pos("</header>")).toBeLessThan(pos("<main"));
-    for (const inside of ['id="hero-title"', 'id="how"', 'id="features-title"', 'id="faq-title"', 'id="closing-title"']) {
+    for (const inside of ['id="hero-title"', 'id="how"', 'id="rows-title"', 'id="faq-title"', 'id="closing-title"']) {
       expect(pos(inside), inside).toBeGreaterThan(pos("<main"));
       expect(pos(inside), inside).toBeLessThan(pos("</main>"));
     }
@@ -224,9 +346,8 @@ describe("night page contrast", () => {
     for (const base of ["bg", "bg-alt"]) {
       surfaces.push([base, color(base)]);
       surfaces.push([`card over ${base}`, over(color("card"), color(base))]);
-      // The hero's text sits on the glows at their strongest.
-      for (const glow of ["glow-indigo", "glow-violet"]) surfaces.push([`${glow} over ${base}`, over(color(glow), color(base))]);
-      surfaces.push([`both glows over ${base}`, over(color("glow-violet"), over(color("glow-indigo"), color(base)))]);
+      // The hero's text sits on its one glow at the glow's strongest.
+      surfaces.push([`glow over ${base}`, over(color("glow"), color(base))]);
     }
     // "btn" (amber) is text too: the AFTER label (.side-label-after) on the card.
     for (const fg of ["text", "text-2", "text-3", "btn"]) {
@@ -389,6 +510,13 @@ describe("site:check", () => {
     }
     const bad = failures({ html: goodHtml.replace("</body>", '<img src="/bad%E0%A4%A.png" alt=""></body>') }).join("\n");
     expect(bad).toContain("index.html references /bad%E0%A4%A.png, which has a malformed %-escape");
+  });
+
+  it("fails an image in a subfolder that isn't in the build", () => {
+    const html = goodHtml.replace("</body>", '<img src="/browsers/chrome.svg" alt="Chrome"><img src="/panel-tree.png" alt=""></body>');
+    const found = failures({ html }).join("\n");
+    expect(found).toContain("/browsers/chrome.svg, which is not in the build");
+    expect(found).toContain("/panel-tree.png, which is not in the build");
   });
 
   it("fails on a missing CNAME and a missing index.html", () => {
