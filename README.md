@@ -8,7 +8,7 @@ A Chrome side-panel extension for developers who build with several AIs at once:
 
 Why it exists, and how it differs from tab managers, AI-memory plugins and agent memory servers: [docs/research/2026-11-23-competitive-landscape.md](docs/research/2026-11-23-competitive-landscape.md) (written when the project was called OrionHUD).
 
-Landing page: [waypoint.aaronjacobsunil.me](https://waypoint.aaronjacobsunil.me) (source in `site/`, deployed with GitHub Pages).
+Landing page: [waypoint.aaronjacobsunil.me](https://waypoint.aaronjacobsunil.me) (live once the domain is set up; source in `site/`, deployed with GitHub Pages).
 
 ## What it does
 
