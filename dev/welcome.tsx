@@ -5,6 +5,7 @@
 // service worker's surface mode in "window" (Open the panel sends the message).
 // Alt+Shift+S stands in for the save-point command's extension-page fallback.
 import "./chromeShim";
+import type { HarnessShim } from "./chromeShim";
 import "../src/shared/themeBoot";
 import "../src/shared/tokens.css";
 import "../src/sidepanel/index.css";
@@ -15,13 +16,7 @@ import { captureTabs } from "../src/platform/tabs";
 import { findTaskNode } from "../src/shared/taskTree";
 import { SURFACE_MODE_KEY } from "../src/shared/surfaceMode";
 
-interface Shim {
-  setTabsGranted(v: boolean): void;
-  setUnbranded(v: boolean): void;
-  setSaveShortcut(v: string | null): void;
-  setPinned(v: boolean): void;
-}
-const shim = (globalThis as unknown as { __orionShim: Shim }).__orionShim;
+const shim = (globalThis as unknown as { __orionShim: HarnessShim }).__orionShim;
 
 /** What src/background/capture.ts does for the command on an extension page: a save point, no next step. */
 async function simulateSaveCommand(): Promise<void> {

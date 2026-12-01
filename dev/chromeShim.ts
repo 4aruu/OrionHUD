@@ -150,7 +150,16 @@ const shim = {
 };
 
 (globalThis as unknown as { chrome: unknown }).chrome = shim;
-(globalThis as unknown as { __orionShim: unknown }).__orionShim = {
+/** Harness controls, on globalThis.__orionShim for dev/main.tsx, dev/welcome.tsx and tests. */
+export interface HarnessShim {
+  readonly badge: string;
+  setTabsGranted(v: boolean): void;
+  setUnbranded(v: boolean): void;
+  setSaveShortcut(v: string | null): void;
+  setPinned(v: boolean): void;
+}
+
+const harness: HarnessShim = {
   get badge() {
     return badge;
   },
@@ -170,3 +179,4 @@ const shim = {
     pinListeners.forEach((l) => l({ isOnToolbar: v }));
   },
 };
+(globalThis as unknown as { __orionShim: HarnessShim }).__orionShim = harness;

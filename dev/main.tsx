@@ -1,4 +1,5 @@
 import "./chromeShim";
+import type { HarnessShim } from "./chromeShim";
 import "../src/shared/themeBoot";
 import "../src/shared/tokens.css";
 import "../src/sidepanel/index.css";
@@ -9,7 +10,7 @@ history.scrollRestoration = "manual";
 async function boot() {
   const params = new URLSearchParams(location.search);
   // ?notabs: tab memory off, so save points keep no tabs from the shim's fake window.
-  const shim = (globalThis as unknown as { __orionShim: { setTabsGranted(v: boolean): void; setUnbranded(v: boolean): void } }).__orionShim;
+  const shim = (globalThis as unknown as { __orionShim: HarnessShim }).__orionShim;
   if (params.has("notabs")) shim.setTabsGranted(false);
   // ?nobrands: no third-party product names anywhere (the store screenshots).
   const unbranded = params.has("nobrands");
