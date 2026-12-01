@@ -1,9 +1,8 @@
 // Every URL the landing page links to, in one place (spec §4, "Link targets").
-// `store` stays null until the Chrome Web Store listing is public; the page then ships in its
-// "Coming soon" state. Set it to the listing URL (https://chromewebstore.google.com/detail/<slug>/<id>)
-// to make "Add to Chrome — free" the primary button in both calls to action.
+// `store` is the public Chrome Web Store listing (published 2026-12-02). It makes "Add to Chrome — free"
+// the primary button in both calls to action; set it back to null to show the "Coming soon" state.
 export const LINKS = {
-  store: null as string | null,
+  store: "https://chromewebstore.google.com/detail/orion-waypoint/bhodlnoogelalmdpphjllngabcgmbbob" as string | null,
   github: "https://github.com/4aruu/OrionHUD",
   privacy: "https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md",
   author: "https://aaronjacobsunil.me",

@@ -66,8 +66,11 @@ describe("storeButton", () => {
 const actionGroups = (page: string) => [...page.matchAll(/<div class="actions">([\s\S]*?)<\/div>/g)].map((m) => m[1]!);
 
 describe("landing page", () => {
-  it("ships in the coming-soon state", () => {
-    expect(LINKS.store).toBeNull();
+  it("ships with the public store listing as the primary action", () => {
+    expect(LINKS.store).toBe("https://chromewebstore.google.com/detail/orion-waypoint/bhodlnoogelalmdpphjllngabcgmbbob");
+    const page = renderPage(template, LINKS);
+    expect(page.match(/Add to Chrome — free/g)).toHaveLength(2);
+    expect(page).not.toContain("Coming soon");
   });
 
   it("each call to action has one solid primary and at most one quiet text link", () => {
