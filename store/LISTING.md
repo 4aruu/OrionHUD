@@ -60,7 +60,7 @@ Light and dark themes.
 | Screenshot 2 | `screenshot-2-resume.png` (come back in one click: where you left off) |
 | Screenshot 3 | `screenshot-3-tree.png` (break it down: milestones and nested tasks) |
 | Screenshot 4 | `screenshot-4-welcome.png` (start in a minute: first-run welcome tab) |
-| Screenshot 5 | `screenshot-5-private.png` (private by default, light theme) |
+| Screenshot 5 | `screenshot-5-private.png` (private by default: Settings → Backup, light theme) |
 | Small promo tile (440×280) | `promo-small-440x280.png` |
 | Store icon (128×128) | `../icons/icon128.png` |
 

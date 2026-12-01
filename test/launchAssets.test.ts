@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { rawModuleText, servesThisCheckout } from "../scripts/launch/harness.mjs";
 import { BUSYWORK, ICON_DATA_URL, POST_LAYOUT, PROMO_FILE, STORE_SHOTS, THIRD_PARTY_BRANDS, ogCard, postScene, promoTile, storeFrame } from "../scripts/launch/scenes.mjs";
 
 const STORE = new URL("../store/", import.meta.url);
@@ -150,5 +151,29 @@ describe("launch assets", () => {
     expect(og).not.toContain('class="panel"');
     expect(og).not.toContain("--crop");
     expect(og).not.toMatch(/<iframe|<img(?![^>]*data:image\/png)/); // only the inline brand icon
+  });
+});
+
+describe("harness check (HARNESS_URL serves this checkout)", () => {
+  const text = 'export const a = "x";\r\n// é\n';
+  const served = `export default ${JSON.stringify(text)}`;
+
+  it("reads the file text out of Vite's ?raw module", () => {
+    expect(rawModuleText(served)).toBe(text);
+    expect(rawModuleText(`${served};\n`)).toBe(text);
+    expect(rawModuleText(`${served}\n//# sourceMappingURL=data:application/json;base64,e30=\n`)).toBe(text);
+  });
+
+  it("refuses anything that isn't a ?raw module", () => {
+    for (const body of ["", "<!doctype html><html></html>", 'export default "unterminated', "export default 42", 'import x from "y"; export default "a"']) {
+      expect(rawModuleText(body), body).toBeNull();
+    }
+  });
+
+  it("matches only the same text", () => {
+    expect(servesThisCheckout(served, text)).toBe(true);
+    expect(servesThisCheckout(served, text.replace("x", "y"))).toBe(false);
+    expect(servesThisCheckout(served, text.replaceAll("\r\n", "\n"))).toBe(false);
+    expect(servesThisCheckout("<html></html>", text)).toBe(false);
   });
 });

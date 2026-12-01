@@ -12,13 +12,16 @@
 // Writes store/screenshot-*.png, store/promo-small-440x280.png,
 // site/launch/post-1080x1350.png, site/public/og.png and
 // site/public/panel-after.png, all or nothing: images render to a temporary
-// folder and are copied into place only when every one of them succeeded.
+// folder and are put in place (copied beside their destinations as .new, then
+// renamed over them) only when every one of them succeeded. The harness must
+// be this checkout's: its dev files are compared with the ones on disk.
 
 import { chromium } from "@playwright/test";
-import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { servesThisCheckout } from "./launch/harness.mjs";
 import { POST_LAYOUT, PROMO_FILE, THIRD_PARTY_BRANDS, STORE_SHOTS, ogCard, panelOnly, postScene, promoTile, storeFrame } from "./launch/scenes.mjs";
 
 const HARNESS = harnessUrl(process.env.HARNESS_URL ?? "http://localhost:5199");
@@ -26,9 +29,10 @@ const ROOT = new URL("../", import.meta.url);
 /**
  * "Now" in every shot, frozen: the seed dates everything from it, so the Now
  * card's countdown reads the same on every run (28:00 left) and re-renders are
- * byte-stable. Timers and animation still run.
+ * byte-stable. Timers and animation still run. An explicit UTC instant, shown
+ * in UTC with en-US formatting (see shot()), so every machine renders 14:30.
  */
-const CLOCK = new Date("2026-11-30T14:30:00").getTime();
+const CLOCK = Date.parse("2026-11-30T14:30:00Z");
 
 /** The harness origin, from HARNESS_URL: an http(s) URL, without a trailing slash. */
 function harnessUrl(raw) {
@@ -45,16 +49,39 @@ function harnessUrl(raw) {
   return url.href.replace(/\/$/, "");
 }
 
-/** The dev harness must be up before anything is written. */
+/** Dev files the harness must serve exactly as they are on disk here (dev/ is its Vite root). */
+const HARNESS_FINGERPRINT = ["seedLaunch.ts", "chromeShim.ts"];
+
+/**
+ * The dev harness must be up, and be this checkout's (another worktree's
+ * harness on the same port would render its own code), before anything is written.
+ */
 async function requireHarness() {
+  let up = false;
   try {
-    const res = await fetch(`${HARNESS}/`, { signal: AbortSignal.timeout(5000) });
-    if (res.ok) return;
+    up = (await fetch(`${HARNESS}/`, { signal: AbortSignal.timeout(5000) })).ok;
   } catch {
-    // fall through
+    // not up
   }
-  console.error("Start the dev harness first: npm run harness");
-  process.exit(1);
+  if (!up) {
+    console.error("Start the dev harness first: npm run harness");
+    process.exit(1);
+  }
+  for (const name of HARNESS_FINGERPRINT) {
+    const local = await readFile(new URL(`dev/${name}`, ROOT), "utf8");
+    let served = "";
+    try {
+      const res = await fetch(`${HARNESS}/${name}?raw`, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) served = await res.text();
+    } catch {
+      // treated as a mismatch
+    }
+    if (!servesThisCheckout(served, local)) {
+      console.error(`HARNESS_URL serves a different checkout: its dev/${name} differs from ${fileURLToPath(new URL(`dev/${name}`, ROOT))}.`);
+      console.error("Start this checkout's harness (npm run harness, or vite --config vite.harness.config.ts --port <port>) and point HARNESS_URL at it.");
+      process.exit(1);
+    }
+  }
 }
 
 const panelUrl = (query = "?reset&seed=launch") => `${HARNESS}/${query}`;
@@ -245,15 +272,22 @@ const SETUP = {
   },
   "screenshot-5-private.png": {
     src: panelUrl(STORE_QUERY),
-    scheme: "light",
-    // The main view in the light (Beige) theme, which the panel follows from
-    // the system setting: plan, Now card and tasks, the window running off the
-    // sheet like the others. (Settings would show the Agent bridge card, whose
-    // copy names third-party agents.)
+    // Settings in the light (Beige) theme (STORE_SHOTS marks the shot light; the
+    // panel follows the system setting), scrolled so the Shortcuts card sits
+    // just below the window bar: the Backup card ("Everything lives in this
+    // browser…") makes the privacy claim, and the Agent bridge card, whose copy
+    // names third-party agents, is above the viewport. The window runs off the
+    // sheet like the others.
     prepare: async ({ frame }) => {
-      await dismissWelcomeBack(frame);
+      await frame.getByRole("button", { name: "All projects" }).click();
+      await frame.getByRole("button", { name: "Settings" }).click();
+      const shortcuts = frame.getByRole("heading", { name: "Shortcuts" });
+      await shortcuts.waitFor();
       await blurPanel(frame);
-      await scrollPanelTo(frame, 0);
+      const card = shortcuts.locator("xpath=..");
+      await scrollPanelTo(frame, (await pageTop(card)) - 12);
+      const top = await card.evaluate((el) => el.getBoundingClientRect().top);
+      if (Math.abs(top - 12) > 1) throw new Error(`the Shortcuts card sits ${top} px below the window bar, not 12 (Settings too short to scroll there?)`);
     },
   },
 };
@@ -269,7 +303,15 @@ const SETUP = {
  * of settling asymptotically, so lines don't differ by a sub-pixel between runs.
  */
 async function shot(browser, dir, { out, html, framed, store = false, scheme = "dark", size = { width: 1280, height: 800 }, scale = 1, prepare }) {
-  const context = await browser.newContext({ viewport: size, colorScheme: scheme, deviceScaleFactor: scale, reducedMotion: "reduce" });
+  const context = await browser.newContext({
+    viewport: size,
+    colorScheme: scheme,
+    deviceScaleFactor: scale,
+    reducedMotion: "reduce",
+    // Same text on every machine: dates and times format alike wherever this runs.
+    locale: "en-US",
+    timezoneId: "UTC",
+  });
   try {
     await context.clock.setFixedTime(CLOCK);
     const page = await context.newPage();
@@ -299,7 +341,7 @@ const jobs = [
   ...STORE_SHOTS.map((s) => {
     const setup = SETUP[s.file];
     if (!setup) throw new Error(`No setup for ${s.file} in launch-assets.mjs`);
-    return { out: `store/${s.file}`, html: storeFrame({ ...s, src: setup.src }), framed: true, store: true, scheme: setup.scheme, prepare: setup.prepare };
+    return { out: `store/${s.file}`, html: storeFrame({ ...s, src: setup.src }), framed: true, store: true, scheme: s.light ? "light" : "dark", prepare: setup.prepare };
   }),
   { out: `store/${PROMO_FILE}`, html: promoTile(), framed: false, store: true, size: { width: 440, height: 280 } },
   {
@@ -355,11 +397,27 @@ try {
     console.error("Nothing was written; store/ and site/ are unchanged.");
     process.exitCode = 1;
   } else {
-    for (const { out } of jobs) {
-      const dest = fileURLToPath(new URL(out, ROOT));
-      await mkdir(dirname(dest), { recursive: true });
-      await copyFile(join(staging, basename(out)), dest);
-      console.log(out);
+    // Two phases, so a failed copy (disk full, a locked file) leaves every
+    // output as it was: copy each image next to its destination as .new, then
+    // rename them all into place (a rename is a cheap metadata change). On any
+    // failure the .new files still lying around are removed.
+    const dests = jobs.map(({ out }) => ({ out, dest: fileURLToPath(new URL(out, ROOT)) }));
+    let placed = 0;
+    try {
+      for (const { out, dest } of dests) {
+        await mkdir(dirname(dest), { recursive: true });
+        await copyFile(join(staging, basename(out)), `${dest}.new`);
+      }
+      for (const { out, dest } of dests) {
+        await rename(`${dest}.new`, dest);
+        placed++;
+        console.log(out);
+      }
+    } catch (err) {
+      await Promise.all(dests.map(({ dest }) => rm(`${dest}.new`, { force: true })));
+      console.error(`Putting the images in place failed: ${err instanceof Error ? err.message : err}`);
+      console.error(placed === 0 ? "Nothing was written; store/ and site/ are unchanged." : `Only the first ${placed} of ${dests.length} images were replaced; run it again.`);
+      process.exitCode = 1;
     }
   }
 } finally {
