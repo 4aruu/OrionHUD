@@ -25,11 +25,12 @@ const BROWSERS = [
   ["arc", "Arc"],
 ] as const;
 /** The real panel crops on the page, in page order (scripts/launch-assets.mjs renders them). */
-const PANEL_IMAGES = ["panel-after.png", "panel-now.png", "panel-resume.png", "panel-tree.png"] as const;
+const PANEL_IMAGES = ["panel-after.png", "panel-tree.png", "panel-save.png", "panel-resume.png"] as const;
+/** The rows tell one timeline: plan the work, save your place, come back. */
 const ROWS = [
-  "Your plan stays above the task you're on.",
-  "Pulled into a meeting? Your place waits.",
   "Break it down without leaving the keyboard.",
+  "Stepping away takes one line.",
+  "Coming back takes one click.",
 ] as const;
 
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
@@ -116,6 +117,15 @@ describe("landing page", () => {
     const nav = /\.nav-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(nav).not.toBe("");
     expect(nav).not.toMatch(/border|background|border-radius/);
+    // Still a comfortable tap target.
+    for (const rule of ["display: inline-flex", "align-items: center", "min-height: 40px"]) expect(nav, rule).toContain(rule);
+  });
+
+  it("every colour token in :root is used", () => {
+    const root = /:root\s*\{([^}]*)\}/.exec(css)![1]!;
+    for (const m of root.matchAll(/--([\w-]+)\s*:/g)) {
+      expect(css, `--${m[1]}`).toContain(`var(--${m[1]})`);
+    }
   });
 
   it("works on: six self-hosted browser logos with names", () => {
@@ -129,6 +139,12 @@ describe("landing page", () => {
       expect(svg, slug).not.toMatch(/<script|<style|<foreignObject|\bon\w+=|(href|src)="(?!#)|url\((?!#)/i);
     }
     expect(count(page, 'src="/browsers/')).toBe(BROWSERS.length);
+    // The MIT notice and the Commons credit ship beside the logos (site/public → dist/browsers/LICENSE).
+    const notice = readFileSync(new URL("../site/public/browsers/LICENSE", import.meta.url), "utf8");
+    for (const needle of ["MIT License", "Copyright (c) Cătălin Mariș", "The above copyright notice and this permission notice shall be included", "alrra/browser-logos", "Wikimedia Commons", "arc.svg"]) {
+      expect(notice, needle).toContain(needle);
+    }
+    for (const [slug] of BROWSERS) expect(notice, slug).toContain(`${slug}.svg`);
     // Website only: the store images never show other browsers' logos.
     for (const file of ["../scripts/launch-assets.mjs", "../scripts/launch/scenes.mjs"]) {
       expect(readFileSync(new URL(file, import.meta.url), "utf8"), file).not.toContain("browsers/");
@@ -151,6 +167,11 @@ describe("landing page", () => {
     const page = unset();
     expect(count(page, 'class="feature"')).toBe(0);
     expect(count(page, 'class="row"')).toBe(3);
+    // Plain statements, in order, and none of them a question-then-answer.
+    const headings = [...page.matchAll(/<div class="row">[\s\S]*?<h3>([^<]*)<\/h3>/g)].map((m) => m[1]);
+    expect(headings).toEqual([...ROWS]);
+    for (const h of headings) expect(h, h).not.toContain("?");
+    expect(page).not.toContain("panel-now.png");
     for (const stale of ["Built for getting pulled away", "Questions, answered", "No account, no servers, no tracking", "feature-icon"]) {
       expect(page, stale).not.toContain(stale);
     }
@@ -256,12 +277,12 @@ describe("landing page", () => {
       "Week 6",
       'src="/panel-after.png"',
       ROWS[0],
-      "<kbd>Alt+Shift+S</kbd> on any page to save your place",
-      'src="/panel-now.png"',
-      ROWS[1],
-      'src="/panel-resume.png"',
-      ROWS[2],
       'src="/panel-tree.png"',
+      ROWS[1],
+      "<kbd>Alt+Shift+S</kbd>",
+      'src="/panel-save.png"',
+      ROWS[2],
+      'src="/panel-resume.png"',
       ">Questions</h2>",
       "Is it free?",
       "Where is my data stored?",

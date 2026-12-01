@@ -47,7 +47,7 @@
         %HERO_ACTIONS%
         <div class="works-on">
           <p id="works-on">Works on</p>
-          <!-- Logos: alrra/browser-logos (MIT) and Wikimedia Commons, self-hosted. The alt text names each one; the caption repeats it for sighted readers. -->
+          <!-- Logos: alrra/browser-logos (MIT) and Wikimedia Commons, self-hosted; credits in browsers/LICENSE. The alt text names each one; the caption repeats it for sighted readers. -->
           <ul aria-labelledby="works-on">
             <li><img src="/browsers/chrome.svg" width="28" height="28" alt="Chrome" /><span aria-hidden="true">Chrome</span></li>
             <li><img src="/browsers/edge.svg" width="28" height="28" alt="Edge" /><span aria-hidden="true">Edge</span></li>
@@ -103,30 +103,31 @@
       <h2 id="rows-title" class="visually-hidden">What it does</h2>
       <div class="row">
         <div class="row-text">
-          <h3>Your plan stays above the task you're on.</h3>
-          <p>The side panel keeps the project's name at the top and the one task you're on underneath, with its timebox and the next step you wrote down. Press <kbd>Alt+Shift+S</kbd> on any page to save your place.</p>
-        </div>
-        <div class="shot">
-          <img src="/panel-now.png" width="400" height="356" loading="lazy" decoding="async" alt="The Now card in the side panel, under the plan Real-time sync engine: the task Write the merge function, 28 minutes left, next step Handle concurrent edits, with Save my place, Mark done and Pause buttons and the hint Or press Alt+Shift+S on any page." />
-        </div>
-      </div>
-      <div class="row">
-        <div class="row-text">
-          <h3>Pulled into a meeting? Your place waits.</h3>
-          <p>When you pause, switch tasks or close the browser, Orion Waypoint saves the task, its next step and your open tabs, on your computer. When you come back, one card shows where you were.</p>
-          <p>With tab memory on, your Claude, ChatGPT and Gemini threads reopen with the rest of your tabs in one click.</p>
-        </div>
-        <div class="shot">
-          <img src="/panel-resume.png" width="400" height="357" loading="lazy" decoding="async" alt="The Where you left off card, 42 minutes later: Write the merge function, next step Handle concurrent edits, a Resume task button and a link to reopen 4 tabs, including a Claude chat." />
-        </div>
-      </div>
-      <div class="row">
-        <div class="row-text">
           <h3>Break it down without leaving the keyboard.</h3>
           <p>Split the project into milestones and nested tasks. <kbd>Enter</kbd> adds a task, <kbd>Shift+Enter</kbd> a subtask, <kbd>Tab</kbd> nests it, and the arrow keys fold away what you're not working on.</p>
         </div>
         <div class="shot">
           <img src="/panel-tree.png" width="400" height="370" loading="lazy" decoding="async" alt="The plan as an outline: the milestone Conflict resolution with one task done, the current task Write the merge function and its two new subtasks joined by connector lines, Property tests, and the folded milestone Sync protocol." />
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <h3>Stepping away takes one line.</h3>
+          <p>When you pause or switch tasks, the panel asks for one thing: what you'll do first when you're back. <kbd>Alt+Shift+S</kbd> asks the same from any page, without opening the panel.</p>
+          <p>Orion Waypoint saves that line with the task and your open tabs, on your computer. Close the browser instead and it saves your place anyway.</p>
+        </div>
+        <div class="shot">
+          <img src="/panel-save.png" width="400" height="202" loading="lazy" decoding="async" alt="Pausing in the side panel: Leaving Write the merge function (pausing), the next step Handle concurrent edits typed into the field, and Save &amp; pause and Cancel buttons." />
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <h3>Coming back takes one click.</h3>
+          <p>When you return, one card shows the task, the next step you wrote and how long you were gone. Resume picks the task up again.</p>
+          <p>With tab memory on, your Claude, ChatGPT and Gemini threads reopen with the rest of your tabs in one click.</p>
+        </div>
+        <div class="shot">
+          <img src="/panel-resume.png" width="400" height="357" loading="lazy" decoding="async" alt="The Where you left off card, 42 minutes later: Write the merge function, next step Handle concurrent edits, a Resume task button and a link to reopen 4 tabs, including a Claude chat." />
         </div>
       </div>
     </section>

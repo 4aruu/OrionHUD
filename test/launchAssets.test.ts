@@ -96,7 +96,7 @@ describe("launch assets", () => {
   });
 
   it("the landing page's row crops exist, rendered at 2x from the 400 px panel", () => {
-    for (const name of ["panel-now.png", "panel-resume.png", "panel-tree.png"]) {
+    for (const name of ["panel-tree.png", "panel-save.png", "panel-resume.png"]) {
       expect(existsSync(new URL(`public/${name}`, SITE)), `site/public/${name} missing`).toBe(true);
       expect(pngSize(`public/${name}`, SITE)[0], name).toBe(800);
     }

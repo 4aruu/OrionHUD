@@ -21,7 +21,6 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --gutter: 16px;
-  --radius: 16px;
   --header-h: 80px;
 }
 
@@ -145,7 +144,9 @@ body { position: relative; }
 .brand img { border-radius: 6px; }
 
 .nav-link {
-  padding: 8px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   color: var(--text-2);
   font-size: 0.9375rem;
   text-decoration: none;
@@ -399,14 +400,14 @@ body { position: relative; }
   gap: 96px;
   /* .sky already leaves 96px under the before/after card. */
   padding-top: 24px;
-  padding-bottom: 112px;
+  padding-bottom: 24px; /* the FAQ below brings its own 96px */
 }
 
 .row {
   display: grid;
   grid-template-columns: 1fr;
   gap: 28px;
-  align-items: center;
+  align-items: start;
 }
 
 .row-text {
@@ -434,17 +435,17 @@ body { position: relative; }
 .row .shot { max-width: 460px; }
 
 @media (min-width: 820px) {
+  /* Text and picture sit together, top-aligned, the pair centred: no wide gutter between them. */
   .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 64px;
+    grid-template-columns: minmax(0, 25rem) minmax(0, 460px);
+    justify-content: center;
+    gap: 48px;
   }
-  /* Pictures line up with the outer edges of the before/after card above. */
-  .row .shot { justify-self: end; }
-  /* Alternate: the middle row puts its picture first, on the left edge. */
-  .row:nth-of-type(even) .shot {
-    order: -1;
-    justify-self: start;
-  }
+  /* The heading's first line sits level with the picture's top edge. */
+  .row-text { padding-top: 4px; }
+  /* Alternate: the middle row puts its picture first. */
+  .row:nth-of-type(even) { grid-template-columns: minmax(0, 460px) minmax(0, 25rem); }
+  .row:nth-of-type(even) .shot { order: -1; }
 }
 
 /* ---------- FAQ ---------- */
@@ -513,9 +514,10 @@ body { position: relative; }
 
 /* ---------- Closing call to action ---------- */
 
+/* The last section sits on the Night palette's second ground, a flat change of surface instead of a glow. */
 .closing {
   padding: 104px 0 112px;
-  border-top: 1px solid var(--line);
+  background: var(--bg-alt);
   text-align: center;
 }
 
@@ -552,7 +554,6 @@ body { position: relative; }
   gap: 16px 24px;
   padding-top: 28px;
   padding-bottom: 40px;
-  border-top: 1px solid var(--line);
   color: var(--text-2);
   font-size: 0.9375rem;
 }
@@ -579,7 +580,7 @@ body { position: relative; }
   .hero { padding-top: 48px; padding-bottom: 56px; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .btn { padding: 0 12px; font-size: 0.9375rem; }
-  .rows { gap: 72px; padding-bottom: 80px; }
+  .rows { gap: 72px; }
   .faq { padding-top: 72px; padding-bottom: 72px; }
   /* Six logos as two even rows of three, not four and a straggling two. */
   .works-on ul {

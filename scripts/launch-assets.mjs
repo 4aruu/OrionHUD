@@ -395,36 +395,11 @@ const jobs = [
       return { clip: { x: 0, y: 0, width: 400, height: await panelCrop(frame) } };
     },
   },
-  // The landing page's three rows, at 2x on the dark panel. The website isn't store
-  // metadata, so these use the branded story (the AI chat is a Claude thread).
+  // The landing page's three rows, at 2x on the dark panel, in story order: plan the work,
+  // save your place when you're pulled away, come back 42 minutes later. The website isn't
+  // store metadata, so these use the branded story (the AI chat is a Claude thread).
   {
-    // Row 1: the whole Now card under the plan's name, its buttons and shortcut hint included.
-    out: "site/public/panel-now.png",
-    html: panelOnly({ src: panelUrl() }),
-    framed: true,
-    size: { width: 400, height: 700 },
-    scale: 2,
-    prepare: async ({ frame }) => {
-      await dismissWelcomeBack(frame);
-      await blurPanel(frame);
-      return toCardBottom(frame);
-    },
-  },
-  {
-    // Row 2: back after 42 minutes, the "Where you left off" card with Resume task and Reopen tabs.
-    out: "site/public/panel-resume.png",
-    html: panelOnly({ src: panelUrl("?reset&seed=launch&notabs") }),
-    framed: true,
-    size: { width: 400, height: 700 },
-    scale: 2,
-    prepare: async ({ context, frame }) => {
-      await stepAwayAndBack(context, frame, "");
-      await blurPanel(frame);
-      return toCardBottom(frame);
-    },
-  },
-  {
-    // Row 3: the plan after screenshot 3's keyboard edits, from its heading to the last milestone.
+    // Row 1: the plan after screenshot 3's keyboard edits, from its heading to the last milestone.
     out: "site/public/panel-tree.png",
     html: panelOnly({ src: panelUrl() }),
     framed: true,
@@ -438,6 +413,36 @@ const jobs = [
       const bottom = Math.ceil((await frame.locator(".group").last().evaluate((el) => el.getBoundingClientRect().bottom)) + 16);
       if (top < 0 || bottom > 700) throw new Error(`the plan spans ${top}–${bottom} px of the 700 px window`);
       return { clip: { x: 0, y: top, width: 400, height: bottom - top } };
+    },
+  },
+  {
+    // Row 2: the save moment. Pause, and the panel asks for the next step (typed, not yet saved),
+    // in place of the Now card; cut under the prompt.
+    out: "site/public/panel-save.png",
+    html: panelOnly({ src: panelUrl() }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ frame }) => {
+      await dismissWelcomeBack(frame);
+      await frame.getByRole("button", { name: "Pause", exact: true }).click();
+      await frame.getByLabel("Next step for the task you're leaving").fill("Handle concurrent edits");
+      await scrollPanelTo(frame, 0);
+      const bottom = await frame.locator(".switch-prompt").evaluate((el) => el.parentElement.getBoundingClientRect().bottom);
+      return { clip: { x: 0, y: 0, width: 400, height: Math.ceil(bottom) } };
+    },
+  },
+  {
+    // Row 3: back after 42 minutes, the "Where you left off" card with Resume task and Reopen tabs.
+    out: "site/public/panel-resume.png",
+    html: panelOnly({ src: panelUrl("?reset&seed=launch&notabs") }),
+    framed: true,
+    size: { width: 400, height: 700 },
+    scale: 2,
+    prepare: async ({ context, frame }) => {
+      await stepAwayAndBack(context, frame, "");
+      await blurPanel(frame);
+      return toCardBottom(frame);
     },
   },
 ];
