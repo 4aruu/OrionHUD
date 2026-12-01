@@ -1,7 +1,7 @@
 // Shared by test/site.test.ts (the rendered template) and scripts/site-check.mjs (the built site/dist).
 // Plain .mjs so the script runs under bare node; types live in checks.d.mts.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export const SITE_ORIGIN = "https://waypoint.aaronjacobsunil.me";
 export const ALLOWED_ORIGINS = new Set(["https://chromewebstore.google.com", "https://aaronjacobsunil.me", SITE_ORIGIN]);
@@ -60,6 +60,30 @@ const REQUIRED = [
   ["link", "rel", "canonical", "href", `${SITE_ORIGIN}/`],
 ];
 
+/**
+ * Whether `path` (a URL path, %-escapes and all, no query or fragment) names a file under `base`.
+ * Returns null for a malformed %-escape.
+ */
+function fileExists(base, path) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  return existsSync(join(base, decoded));
+}
+
+/** What a CSS url() target is: "empty", "inline" (data: or #fragment), "root" (/path), "relative", or "external" (a scheme or //host). */
+function cssUrlKind(target) {
+  if (target === "") return "empty";
+  if (target.startsWith("data:") || target.startsWith("#")) return "inline";
+  if (target.startsWith("//") || target.startsWith("/\\")) return "external";
+  if (target.startsWith("/")) return "root";
+  if (/^[a-z][a-z\d+.-]*:/i.test(target)) return "external";
+  return "relative";
+}
+
 function listFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]));
 }
@@ -77,7 +101,9 @@ export function checkSite(dist) {
       if (!allowedRef(ref)) failures.push(`index.html references a link outside the allow-list: ${ref}`);
       else if (ref.startsWith("/")) {
         const path = ref.split(/[?#]/)[0];
-        if (path !== "/" && !existsSync(join(dist, path))) failures.push(`index.html references ${ref}, which is not in the build`);
+        const exists = path === "/" || fileExists(dist, path);
+        if (exists === null) failures.push(`index.html references ${ref}, which has a malformed %-escape`);
+        else if (!exists) failures.push(`index.html references ${ref}, which is not in the build`);
       }
     }
     for (const [tag, keyAttr, keyValue, valueAttr, expected] of REQUIRED) {
@@ -92,8 +118,14 @@ export function checkSite(dist) {
       if (/@import/i.test(css)) failures.push(`${file} uses @import`);
       for (const m of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi)) {
         const target = (m[1] ?? m[2] ?? m[3] ?? "").trim();
-        const local = target.startsWith("data:") || target.startsWith("#") || (target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/\\"));
-        if (!local && !target.startsWith(`${SITE_ORIGIN}/`)) failures.push(`${file} has an external url(): ${target}`);
+        const kind = cssUrlKind(target);
+        if (kind === "empty") failures.push(`${file} has an empty url()`);
+        else if (kind === "external" && !target.startsWith(`${SITE_ORIGIN}/`)) failures.push(`${file} has an external url(): ${target}`);
+        else if (kind === "relative") {
+          const exists = fileExists(dirname(file), target.split(/[?#]/)[0]);
+          if (exists === null) failures.push(`${file} has a relative url() ${target}, which has a malformed %-escape`);
+          else if (!exists) failures.push(`${file} has a relative url() ${target}, which is not in the build`);
+        }
       }
     }
   }

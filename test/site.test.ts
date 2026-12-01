@@ -347,6 +347,50 @@ describe("site:check", () => {
     }
   });
 
+  it("checks relative url()s in CSS against the CSS file's folder", () => {
+    // assets/index.css → assets/font.woff2 exists; ../bg.png resolves to the root's bg.png.
+    const ok = fixture({ css: "a{background:url(../bg.png)} b{background:url('font.woff2?v=1#x')}" });
+    try {
+      writeFileSync(join(ok, "assets", "font.woff2"), "woff");
+      expect(checkSite(ok)).toEqual([]);
+    } finally {
+      rmSync(ok, { recursive: true, force: true });
+    }
+    const found = failures({ css: 'a{background:url(missing.png)} b{background:url("../nope%20here.png")}' }).join("\n");
+    expect(found).toContain("relative url() missing.png, which is not in the build");
+    expect(found).toContain("relative url() ../nope%20here.png, which is not in the build");
+    expect(found).not.toContain("external url()");
+  });
+
+  it("fails an empty url() in CSS", () => {
+    for (const css of ["a{background:url()}", 'a{background:url("")}', "a{background:url( '' )}"]) {
+      const found = failures({ css });
+      expect(found.join(), css).toContain("has an empty url()");
+      expect(found, css).toHaveLength(1);
+    }
+  });
+
+  it("still calls scheme and protocol-relative url()s external", () => {
+    const found = failures({ css: "a{background:url(//evil.example/a.png)} b{background:url(ftp:x)} e{background:url(s3:y)} c{background:url(data:image/png;base64,AA)} d{background:url(#f)}" }).join("\n");
+    expect(found).toContain("external url(): //evil.example/a.png");
+    expect(found).toContain("external url(): ftp:x");
+    expect(found).toContain("external url(): s3:y");
+    expect(found).not.toContain("data:");
+    expect(found).not.toContain("#f");
+  });
+
+  it("decodes root-relative paths before checking they exist, and fails malformed escapes", () => {
+    const html = goodHtml.replace("</body>", '<img src="/panel%20after.png" alt=""></body>');
+    const dir = fixture({ html, extra: ["panel after.png"] });
+    try {
+      expect(checkSite(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    const bad = failures({ html: goodHtml.replace("</body>", '<img src="/bad%E0%A4%A.png" alt=""></body>') }).join("\n");
+    expect(bad).toContain("index.html references /bad%E0%A4%A.png, which has a malformed %-escape");
+  });
+
   it("fails on a missing CNAME and a missing index.html", () => {
     expect(failures({ cname: null }).join()).toContain("CNAME is missing");
     const dir = mkdtempSync(join(tmpdir(), "site-check-"));
