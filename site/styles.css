@@ -14,11 +14,8 @@
   --btn-hover: #f0b357;
   --btn-text: #1a1408;
   --focus: #eef0ff;
-  --indigo: #6366f1;
-  --violet: #9333ea;
-  /* Glows are decoration; these are their strongest points, where hero text may sit. */
-  --glow-indigo: rgba(99, 102, 241, 0.2);
-  --glow-violet: rgba(147, 51, 234, 0.2);
+  /* The hero's one glow is decoration; this is its strongest point, where hero text may sit. */
+  --glow: rgba(110, 96, 238, 0.22);
 
   --serif: ui-serif, Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -98,7 +95,7 @@ kbd {
   white-space: nowrap;
 }
 
-/* ---------- Night sky: glows and a few stars behind the header, hero and card ---------- */
+/* ---------- Night sky: one soft glow behind the header and hero ---------- */
 
 .sky {
   position: relative;
@@ -108,36 +105,13 @@ kbd {
   padding-bottom: 96px;
 }
 
-.sky::before,
-.sky::after {
+.sky::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-}
-
-.sky::before {
-  background:
-    radial-gradient(ellipse 640px 460px at 88% -4%, var(--glow-violet), transparent 70%),
-    radial-gradient(ellipse 620px 480px at 6% 34%, var(--glow-indigo), transparent 70%),
-    radial-gradient(ellipse 760px 420px at 60% 92%, rgba(99, 102, 241, 0.1), transparent 70%);
-}
-
-.sky::after {
-  opacity: 0.7;
-  background:
-    radial-gradient(circle at 9% 12%, #fff 0 1px, transparent 1.5px),
-    radial-gradient(circle at 23% 31%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 37% 8%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 64% 16%, #fff 0 1px, transparent 1.5px),
-    radial-gradient(circle at 78% 34%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 91% 22%, #fff 0 1.25px, transparent 1.75px),
-    radial-gradient(circle at 15% 48%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 86% 52%, #fff 0 1px, transparent 1.5px),
-    radial-gradient(circle at 4% 70%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 96% 76%, #fff 0 0.75px, transparent 1.25px),
-    radial-gradient(circle at 50% 3%, #fff 0 0.75px, transparent 1.25px);
+  background: radial-gradient(ellipse 820px 520px at 50% 0%, var(--glow), transparent 70%);
 }
 
 /* ---------- Header ---------- */
@@ -171,20 +145,18 @@ body { position: relative; }
 .brand img { border-radius: 6px; }
 
 .nav-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  color: var(--text);
+  padding: 8px 0;
+  color: var(--text-2);
   font-size: 0.9375rem;
-  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.nav-link:hover { background: var(--card); }
+.nav-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
 /* ---------- Hero ---------- */
 
@@ -192,26 +164,13 @@ body { position: relative; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 72px;
-  padding-bottom: 72px;
+  padding-top: 88px;
+  padding-bottom: 80px;
   text-align: center;
-}
-
-.pill {
-  display: inline-block;
-  padding: 6px 14px;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
 }
 
 .hero h1 {
   max-width: 17ch;
-  margin-top: 28px;
   font-family: var(--serif);
   font-size: clamp(2.5rem, 1.5rem + 4vw, 4.25rem);
   font-weight: 400;
@@ -232,8 +191,9 @@ body { position: relative; }
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 12px 28px;
   margin-top: 36px;
 }
 
@@ -241,11 +201,9 @@ body { position: relative; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-height: 48px;
-  padding: 0 22px;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  padding: 0 24px;
+  border-radius: 10px;
   font: 600 1rem/1.2 var(--sans);
   text-align: center;
   text-decoration: none;
@@ -254,51 +212,54 @@ body { position: relative; }
 .btn-primary {
   background: var(--btn);
   color: var(--btn-text);
-  box-shadow: 0 8px 28px -10px rgba(232, 163, 61, 0.55);
 }
 
 .btn-primary:hover { background: var(--btn-hover); }
 
-.btn-secondary {
-  border-color: var(--card-border);
-  background: var(--card);
+/* The quiet second choice beside the primary: plain underlined text. */
+.text-link {
+  padding: 12px 0;
   color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(185, 189, 224, 0.5);
+  text-underline-offset: 4px;
 }
 
-.btn-secondary:hover { background: rgba(255, 255, 255, 0.09); }
+.text-link:hover { text-decoration-color: var(--text); }
 
-.btn-soon {
-  border-color: var(--card-border);
-  border-style: dashed;
-  background: transparent;
+.store-note {
+  margin-top: 14px;
   color: var(--text-2);
-  cursor: default;
-}
-
-/* The amber "you are here" dot from the panel, so the pending store link still reads as the way in. */
-.btn-soon::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--btn);
-  box-shadow: 0 0 10px rgba(232, 163, 61, 0.6);
-}
-
-.hero-meta,
-.works-on { text-wrap: balance; }
-
-.hero-meta {
-  margin-top: 24px;
-  color: var(--text-2);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 .works-on {
-  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 56px;
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.works-on ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.works-on li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
 }
 
 /* ---------- Before / after ---------- */
@@ -430,90 +391,60 @@ body { position: relative; }
   }
 }
 
-/* ---------- Features ---------- */
+/* ---------- Three rows: what it does, each beside a real crop of the panel ---------- */
 
-.band {
-  padding: 96px 0;
-  background: var(--bg-alt);
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 96px;
+  /* .sky already leaves 96px under the before/after card. */
+  padding-top: 24px;
+  padding-bottom: 112px;
 }
 
-.section-title {
-  font-family: var(--serif);
-  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.section-lede {
-  max-width: 34rem;
-  margin: 14px auto 0;
-  color: var(--text-2);
-  font-size: 1.0625rem;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.features {
+.row {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
-  margin: 48px 0 0;
-  padding: 0;
-  list-style: none;
+  gap: 28px;
+  align-items: center;
 }
 
-@media (min-width: 640px) {
-  .features { grid-template-columns: repeat(2, 1fr); }
+.row-text {
+  max-width: 30rem;
 }
 
-@media (min-width: 960px) {
-  .features { grid-template-columns: repeat(3, 1fr); }
+.row h3 {
+  font-family: var(--serif);
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.125rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
-.feature {
-  padding: 26px 24px 28px;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius);
-  background: var(--card);
-}
-
-.feature-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  border-radius: 12px;
-  background: rgba(99, 102, 241, 0.14);
-  color: var(--text);
-}
-
-.feature-icon svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.feature-icon .fill {
-  fill: currentColor;
-  stroke: none;
-}
-
-.feature h3 {
-  margin-top: 18px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.feature p {
-  margin-top: 6px;
+.row p {
+  margin-top: 14px;
   color: var(--text-2);
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+
+.row p + p { margin-top: 10px; }
+
+.row .shot { max-width: 460px; }
+
+@media (min-width: 820px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+  }
+  /* Pictures line up with the outer edges of the before/after card above. */
+  .row .shot { justify-self: end; }
+  /* Alternate: the middle row puts its picture first, on the left edge. */
+  .row:nth-of-type(even) .shot {
+    order: -1;
+    justify-self: start;
+  }
 }
 
 /* ---------- FAQ ---------- */
@@ -524,8 +455,16 @@ body { position: relative; }
   padding-bottom: 96px;
 }
 
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
 .faq-list {
-  margin-top: 40px;
+  margin-top: 32px;
   border-top: 1px solid var(--card-border);
 }
 
@@ -575,23 +514,15 @@ body { position: relative; }
 /* ---------- Closing call to action ---------- */
 
 .closing {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   padding: 104px 0 112px;
   border-top: 1px solid var(--line);
   text-align: center;
 }
 
-.closing::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 520px 300px at 50% 100%, var(--glow-violet), transparent 70%),
-    radial-gradient(ellipse 420px 260px at 20% 0%, rgba(99, 102, 241, 0.1), transparent 70%);
+.closing .wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .closing h2 {
@@ -648,8 +579,14 @@ body { position: relative; }
   .hero { padding-top: 48px; padding-bottom: 56px; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .btn { padding: 0 12px; font-size: 0.9375rem; }
-  .band,
+  .rows { gap: 72px; padding-bottom: 80px; }
   .faq { padding-top: 72px; padding-bottom: 72px; }
+  /* Six logos as two even rows of three, not four and a straggling two. */
+  .works-on ul {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    gap: 16px 12px;
+  }
   .closing { padding: 80px 0 88px; }
   .sky { padding-bottom: 72px; }
 }
@@ -659,6 +596,5 @@ body { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .btn,
-  .nav-link,
   .faq summary::after { transition: background-color 0.15s ease, transform 0.2s ease; }
 }

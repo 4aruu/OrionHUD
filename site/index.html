@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- The header overlays the top of .sky (position: absolute) so the hero glows run behind it. -->
+  <!-- The header overlays the top of .sky (position: absolute) so the hero's glow runs behind it. -->
   <header class="top wrap">
     <a class="brand" href="/">
       <img src="/icon32.png" srcset="/icon32.png 1x, /icon48.png 2x" width="24" height="24" alt="" />
@@ -42,16 +42,21 @@
   <main id="main">
     <div class="sky">
       <section class="hero wrap" aria-labelledby="hero-title">
-        <p class="pill">FOR ALL CHROMIUM-BASED BROWSERS</p>
         <h1 id="hero-title">From busywork back to the breakthrough.</h1>
         <p class="lede">Orion Waypoint keeps your plan in view while you work through the tasks, and brings you back when you're pulled away.</p>
-        <div class="actions">
-          %STORE_BUTTON%
-          %HERO_GITHUB%
-          <a class="btn btn-secondary" href="#how">See how it works <span aria-hidden="true">↓</span></a>
+        %HERO_ACTIONS%
+        <div class="works-on">
+          <p id="works-on">Works on</p>
+          <!-- Logos: alrra/browser-logos (MIT) and Wikimedia Commons, self-hosted. The alt text names each one; the caption repeats it for sighted readers. -->
+          <ul aria-labelledby="works-on">
+            <li><img src="/browsers/chrome.svg" width="28" height="28" alt="Chrome" /><span aria-hidden="true">Chrome</span></li>
+            <li><img src="/browsers/edge.svg" width="28" height="28" alt="Edge" /><span aria-hidden="true">Edge</span></li>
+            <li><img src="/browsers/brave.svg" width="28" height="28" alt="Brave" /><span aria-hidden="true">Brave</span></li>
+            <li><img src="/browsers/opera.svg" width="28" height="28" alt="Opera" /><span aria-hidden="true">Opera</span></li>
+            <li><img src="/browsers/vivaldi.svg" width="28" height="28" alt="Vivaldi" /><span aria-hidden="true">Vivaldi</span></li>
+            <li><img src="/browsers/arc.svg" width="28" height="28" alt="Arc" /><span aria-hidden="true">Arc</span></li>
+          </ul>
         </div>
-        <p class="hero-meta"><kbd>Alt+Shift+S</kbd> to save your place · everything stays local</p>
-        <p class="works-on">Works on: Chrome · Edge · Brave · Opera · Vivaldi · Arc</p>
       </section>
 
       <section class="how wrap" id="how" aria-labelledby="how-title">
@@ -94,59 +99,40 @@
       </section>
     </div>
 
-    <section class="band" aria-labelledby="features-title">
-      <div class="wrap">
-        <h2 id="features-title" class="section-title">Built for getting pulled away.</h2>
-        <p class="section-lede">Interruptions are part of the work. Coming back to the plan shouldn't be.</p>
-        <ul class="features">
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M17 3l1.3 2.9 2.9 1.3-2.9 1.3L17 11.4l-1.3-2.9-2.9-1.3 2.9-1.3z" /><circle cx="4.5" cy="19.5" r="1" class="fill" /><circle cx="8" cy="16" r="1.2" class="fill" /><circle cx="11.6" cy="12.4" r="1.4" class="fill" /></svg>
-            </span>
-            <h3>Plan in sight</h3>
-            <p>Your breakthrough, its milestone and the task you're on, always in one view.</p>
-          </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.9-6 3.9v-16a1 1 0 0 1 1-1z" /><path d="M9.5 9.5l1.8 1.8 3.4-3.6" /></svg>
-            </span>
-            <h3>Save points</h3>
-            <p>Step away, switch tasks or close the browser; your place is saved automatically.</p>
-          </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 13.5l-4.5-4.5L9 4.5" /><path d="M4.5 9H15a5 5 0 0 1 0 10h-4" /></svg>
-            </span>
-            <h3>Welcome back</h3>
-            <p>One card shows where you were and the very next step.</p>
-          </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 4h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8L6.5 20v-3.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /><circle cx="8.5" cy="10.3" r="1" class="fill" /><circle cx="12" cy="10.3" r="1" class="fill" /><circle cx="15.5" cy="10.3" r="1" class="fill" /></svg>
-            </span>
-            <h3>AI chats remembered</h3>
-            <p>Claude, ChatGPT and Gemini threads come back with your tabs.</p>
-          </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="4.5" cy="5.5" r="1.3" class="fill" /><circle cx="9" cy="12" r="1.3" class="fill" /><circle cx="13.5" cy="18.5" r="1.3" class="fill" /><path d="M8 5.5h12.5M12.5 12h8M17 18.5h3.5" /></svg>
-            </span>
-            <h3>Keyboard outliner</h3>
-            <p>Break work into milestones and nested tasks without touching the mouse.</p>
-          </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><path d="M12 14.5v2" /></svg>
-            </span>
-            <h3>Private by default</h3>
-            <p>No account, no servers, no tracking. It all stays in your browser.</p>
-          </li>
-        </ul>
+    <section class="rows wrap" aria-labelledby="rows-title">
+      <h2 id="rows-title" class="visually-hidden">What it does</h2>
+      <div class="row">
+        <div class="row-text">
+          <h3>Your plan stays above the task you're on.</h3>
+          <p>The side panel keeps the project's name at the top and the one task you're on underneath, with its timebox and the next step you wrote down. Press <kbd>Alt+Shift+S</kbd> on any page to save your place.</p>
+        </div>
+        <div class="shot">
+          <img src="/panel-now.png" width="400" height="356" loading="lazy" decoding="async" alt="The Now card in the side panel, under the plan Real-time sync engine: the task Write the merge function, 28 minutes left, next step Handle concurrent edits, with Save my place, Mark done and Pause buttons and the hint Or press Alt+Shift+S on any page." />
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <h3>Pulled into a meeting? Your place waits.</h3>
+          <p>When you pause, switch tasks or close the browser, Orion Waypoint saves the task, its next step and your open tabs, on your computer. When you come back, one card shows where you were.</p>
+          <p>With tab memory on, your Claude, ChatGPT and Gemini threads reopen with the rest of your tabs in one click.</p>
+        </div>
+        <div class="shot">
+          <img src="/panel-resume.png" width="400" height="357" loading="lazy" decoding="async" alt="The Where you left off card, 42 minutes later: Write the merge function, next step Handle concurrent edits, a Resume task button and a link to reopen 4 tabs, including a Claude chat." />
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <h3>Break it down without leaving the keyboard.</h3>
+          <p>Split the project into milestones and nested tasks. <kbd>Enter</kbd> adds a task, <kbd>Shift+Enter</kbd> a subtask, <kbd>Tab</kbd> nests it, and the arrow keys fold away what you're not working on.</p>
+        </div>
+        <div class="shot">
+          <img src="/panel-tree.png" width="400" height="370" loading="lazy" decoding="async" alt="The plan as an outline: the milestone Conflict resolution with one task done, the current task Write the merge function and its two new subtasks joined by connector lines, Property tests, and the folded milestone Sync protocol." />
+        </div>
       </div>
     </section>
 
     <section class="faq wrap" aria-labelledby="faq-title">
-      <h2 id="faq-title" class="section-title">Questions, answered</h2>
+      <h2 id="faq-title" class="section-title">Questions</h2>
       <div class="faq-list">
         <details>
           <summary>Is it free?</summary>
@@ -174,10 +160,8 @@
     <section class="closing" aria-labelledby="closing-title">
       <div class="wrap">
         <h2 id="closing-title">Keep the breakthrough in sight.</h2>
-        <p class="closing-line">Free. No account. Everything stays in your browser.</p>
-        <div class="actions">
-          %STORE_BUTTON%
-        </div>
+        <p class="closing-line">It's free, there's no account to create, and your plan stays in your browser.</p>
+        %CLOSING_ACTIONS%
       </div>
     </section>
   </main>
