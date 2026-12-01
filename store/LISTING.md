@@ -1,8 +1,8 @@
 # Chrome Web Store submission packet: Orion Waypoint 0.3.0
 
 Upload `release/orion-waypoint-0.3.0.zip` (`npm run build`, then zip the contents of `dist/` so
-`manifest.json` sits at the root). Images in this folder come from `node scripts/store-assets.mjs`
-(with `npm run harness` running).
+`manifest.json` sits at the root). Images in this folder come from `npm run site:assets`
+(with `npm run harness` running; set `HARNESS_URL` when the harness is on another address).
 
 Items marked † are store rules or limits that change; check them against the dashboard on the day.
 
@@ -56,12 +56,16 @@ Light and dark themes.
 
 | Slot | File |
 |---|---|
-| Screenshot 1 (1280×800) | `screenshot-1-resume.png` (where you left off) |
-| Screenshot 2 | `screenshot-2-welcome.png` (first-run welcome tab) |
-| Screenshot 3 | `screenshot-3-plan.png` (paste a plan, light theme) |
-| Screenshot 4 | `screenshot-4-start.png` (start in one line, local only) |
+| Screenshot 1 (1280×800) | `screenshot-1-plan.png` (keep the plan in sight) |
+| Screenshot 2 | `screenshot-2-resume.png` (come back in one click: where you left off) |
+| Screenshot 3 | `screenshot-3-tree.png` (break it down: milestones and nested tasks) |
+| Screenshot 4 | `screenshot-4-welcome.png` (start in a minute: first-run welcome tab) |
+| Screenshot 5 | `screenshot-5-private.png` (private by default: Settings → Backup, light theme) |
 | Small promo tile (440×280) | `promo-small-440x280.png` |
 | Store icon (128×128) | `../icons/icon128.png` |
+
+While the resubmission is in review, the store dashboard keeps its current screenshot set; upload this
+glossy set only with the first update after approval (swapping images re-queues review).
 
 **Official URL / Homepage:** https://github.com/4aruu/OrionHUD
 **Support URL:** https://github.com/4aruu/OrionHUD/issues

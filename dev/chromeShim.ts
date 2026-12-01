@@ -12,8 +12,12 @@ const fakeTabs: chrome.tabs.Tab[] = [
   { id: 3, url: "https://developer.mozilla.org/en-US/docs/Web/API/fetch", title: "fetch() - MDN", pinned: false },
   { id: 4, url: "chrome://extensions", title: "Extensions", pinned: false },
 ] as chrome.tabs.Tab[];
+// ?nobrands (store screenshots): the same window, its AI chat on a host the
+// panel doesn't recognise, so no AI product name shows ("3 tabs", not "incl. …").
+const unbrandedTabs: chrome.tabs.Tab[] = fakeTabs.map((t) => (t.id === 1 ? { ...t, url: "https://chat.example.com/c/7f3c" } : t));
 
 let tabsGranted = true;
+let unbranded = false;
 let bridgeGranted = false;
 const sessionStore: Record<string, unknown> = {
   bridgeStatus: { state: "not-installed", detail: null, hostVersion: null, at: Date.now() },
@@ -109,7 +113,7 @@ const shim = {
     },
   },
   tabs: {
-    query: async () => (tabsGranted ? fakeTabs : []),
+    query: async () => (tabsGranted ? (unbranded ? unbrandedTabs : fakeTabs) : []),
     create: async ({ url }: { url: string }) => {
       log("open tab", url);
       return { id: Math.floor(Math.random() * 1e6), url };
@@ -146,12 +150,25 @@ const shim = {
 };
 
 (globalThis as unknown as { chrome: unknown }).chrome = shim;
-(globalThis as unknown as { __orionShim: unknown }).__orionShim = {
+/** Harness controls, on globalThis.__orionShim for dev/main.tsx, dev/welcome.tsx and tests. */
+export interface HarnessShim {
+  readonly badge: string;
+  setTabsGranted(v: boolean): void;
+  setUnbranded(v: boolean): void;
+  setSaveShortcut(v: string | null): void;
+  setPinned(v: boolean): void;
+}
+
+const harness: HarnessShim = {
   get badge() {
     return badge;
   },
   setTabsGranted(v: boolean) {
     tabsGranted = v;
+  },
+  /** No third-party product names in the fake window's tabs (?nobrands). */
+  setUnbranded(v: boolean) {
+    unbranded = v;
   },
   /** null = unassigned (another extension took it). */
   setSaveShortcut(v: string | null) {
@@ -162,3 +179,4 @@ const shim = {
     pinListeners.forEach((l) => l({ isOnToolbar: v }));
   },
 };
+(globalThis as unknown as { __orionShim: HarnessShim }).__orionShim = harness;

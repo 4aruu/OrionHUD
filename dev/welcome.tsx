@@ -1,9 +1,11 @@
 // Harness for the welcome tab: /welcome.html?reset for a fresh install.
 // ?seed loads the demo data, ?tabs starts with tab memory granted,
+// ?nobrands keeps third-party product names out (store screenshots),
 // ?unbound clears the save shortcut, ?pinned starts pinned, ?window puts the
 // service worker's surface mode in "window" (Open the panel sends the message).
 // Alt+Shift+S stands in for the save-point command's extension-page fallback.
 import "./chromeShim";
+import type { HarnessShim } from "./chromeShim";
 import "../src/shared/themeBoot";
 import "../src/shared/tokens.css";
 import "../src/sidepanel/index.css";
@@ -14,12 +16,7 @@ import { captureTabs } from "../src/platform/tabs";
 import { findTaskNode } from "../src/shared/taskTree";
 import { SURFACE_MODE_KEY } from "../src/shared/surfaceMode";
 
-interface Shim {
-  setTabsGranted(v: boolean): void;
-  setSaveShortcut(v: string | null): void;
-  setPinned(v: boolean): void;
-}
-const shim = (globalThis as unknown as { __orionShim: Shim }).__orionShim;
+const shim = (globalThis as unknown as { __orionShim: HarnessShim }).__orionShim;
 
 /** What src/background/capture.ts does for the command on an extension page: a save point, no next step. */
 async function simulateSaveCommand(): Promise<void> {
@@ -36,6 +33,8 @@ async function simulateSaveCommand(): Promise<void> {
 async function boot() {
   const params = new URLSearchParams(location.search);
   shim.setTabsGranted(params.has("tabs"));
+  const unbranded = params.has("nobrands");
+  shim.setUnbranded(unbranded);
   if (params.has("unbound")) shim.setSaveShortcut(null);
   if (params.has("pinned")) shim.setPinned(true);
   if (params.has("window")) await chrome.storage.session.set({ [SURFACE_MODE_KEY]: "window" });
@@ -48,8 +47,8 @@ async function boot() {
     });
   }
   if (params.has("seed")) {
-    const { seedDemo } = await import("./seed");
-    await seedDemo();
+    const { loadSeed } = await import("./loadSeed");
+    await loadSeed(params.get("seed"), { unbranded });
   }
   window.addEventListener("keydown", (e) => {
     if (e.altKey && e.shiftKey && e.code === "KeyS") {
