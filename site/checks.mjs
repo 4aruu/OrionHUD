@@ -31,7 +31,7 @@ export function allowedRef(ref) {
   }
   if (url.username !== "" || url.password !== "") return false;
   if (ALLOWED_ORIGINS.has(url.origin)) return true;
-  if (url.origin === "https://github.com") return url.pathname === "/4aruu/OrionHUD" || url.pathname.startsWith("/4aruu/OrionHUD/");
+  if (url.origin === "https://github.com") return url.pathname === "/4aruu/OrionWaypoint" || url.pathname.startsWith("/4aruu/OrionWaypoint/");
   return false;
 }
 

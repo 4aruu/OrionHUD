@@ -67,8 +67,8 @@ Light and dark themes.
 While the resubmission is in review, the store dashboard keeps its current screenshot set; upload this
 glossy set only with the first update after approval (swapping images re-queues review).
 
-**Official URL / Homepage:** https://github.com/4aruu/OrionHUD
-**Support URL:** https://github.com/4aruu/OrionHUD/issues
+**Official URL / Homepage:** https://github.com/4aruu/OrionWaypoint
+**Support URL:** https://github.com/4aruu/OrionWaypoint/issues
 
 ---
 
@@ -112,7 +112,7 @@ personal communications, location or user activity (keystrokes, clicks) is read 
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md
+**Privacy policy URL:** https://github.com/4aruu/OrionWaypoint/blob/main/PRIVACY.md
 
 ---
 
