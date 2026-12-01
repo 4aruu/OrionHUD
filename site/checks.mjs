@@ -97,6 +97,8 @@ export function checkSite(dist) {
       }
     }
   }
+  // Spec §4 asks for the CNAME file. Actions deploys ignore it (Settings → Pages sets the domain),
+  // so this only keeps it from drifting.
   const cname = join(dist, "CNAME");
   if (!existsSync(cname)) failures.push("CNAME is missing");
   else if (readFileSync(cname, "utf8").trim() !== "waypoint.aaronjacobsunil.me") failures.push("CNAME must contain exactly waypoint.aaronjacobsunil.me");
