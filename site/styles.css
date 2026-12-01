@@ -25,6 +25,7 @@
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --gutter: 16px;
   --radius: 16px;
+  --header-h: 80px;
 }
 
 @media (min-width: 640px) {
@@ -103,6 +104,7 @@ kbd {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  padding-top: var(--header-h);
   padding-bottom: 96px;
 }
 
@@ -140,14 +142,21 @@ kbd {
 
 /* ---------- Header ---------- */
 
+/* Sits on top of .sky (see index.html), which reserves --header-h for it. */
 .top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 20px;
-  padding-bottom: 20px;
+  height: var(--header-h);
 }
+
+body { position: relative; }
 
 .brand {
   display: inline-flex;
@@ -159,7 +168,7 @@ kbd {
   text-decoration: none;
 }
 
-.brand img { border-radius: 7px; }
+.brand img { border-radius: 6px; }
 
 .nav-link {
   display: inline-flex;

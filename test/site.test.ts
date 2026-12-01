@@ -17,6 +17,37 @@ const count = (haystack: string, needle: string) => haystack.split(needle).lengt
 const unset = () => renderPage(template, { ...LINKS, store: null });
 const set = () => renderPage(template, { ...LINKS, store: STORE_URL });
 
+/** Every URL the markup references: href, src and each srcset candidate. */
+function refs(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/\b(href|src|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+    const value = (m[2] ?? m[3] ?? m[4] ?? "").trim();
+    if (m[1]!.toLowerCase() === "srcset") out.push(...value.split(",").map((c) => c.trim().split(/\s+/)[0]!).filter(Boolean));
+    else out.push(value);
+  }
+  return out;
+}
+
+const ALLOWED_ORIGINS = new Set(["https://chromewebstore.google.com", "https://aaronjacobsunil.me", "https://waypoint.aaronjacobsunil.me"]);
+
+/** A same-page fragment, a root-relative path, or a URL on spec §4's allow-list (compared by parsed origin). */
+function allowedRef(ref: string): boolean {
+  if (ref.startsWith("#")) return true;
+  // Protocol-relative ("//host", and "/\host", which browsers treat the same way) leaves the site.
+  if (ref.startsWith("//") || ref.startsWith("/\\")) return false;
+  if (ref.startsWith("/")) return true;
+  let url: URL;
+  try {
+    url = new URL(ref);
+  } catch {
+    return false;
+  }
+  if (url.username !== "" || url.password !== "") return false;
+  if (ALLOWED_ORIGINS.has(url.origin)) return true;
+  if (url.origin === "https://github.com") return url.pathname === "/4aruu/OrionHUD" || url.pathname.startsWith("/4aruu/OrionHUD/");
+  return false;
+}
+
 describe("storeButton", () => {
   it("rejects non-store URLs", () => {
     for (const bad of ["https://github.com/4aruu/OrionHUD", "chromewebstore.google.com/detail/x/abc"]) {
@@ -60,12 +91,49 @@ describe("landing page", () => {
     expect(page).toContain(`href="${STORE_URL}"`);
   });
 
+  it("the link allow-list compares origins, not prefixes", () => {
+    for (const bad of [
+      "https://aaronjacobsunil.me.evil.example",
+      "https://aaronjacobsunil.me.evil.example/",
+      "https://github.com/4aruu/OrionHUDx",
+      "https://github.com/4aruu/OrionHUD-fork/blob/main/PRIVACY.md",
+      "https://github.com/someone/else",
+      "//cdn.example/lib.css",
+      "/\\cdn.example/lib.css",
+      "http://aaronjacobsunil.me",
+      "https://aaronjacobsunil.me:8443/",
+      "https://user@aaronjacobsunil.me/",
+      "https://evil.example/?next=https://aaronjacobsunil.me",
+      "javascript:alert(1)",
+      "styles.css",
+    ]) {
+      expect(allowedRef(bad), bad).toBe(false);
+    }
+    for (const good of [
+      "#how",
+      "/",
+      "/icon32.png",
+      "https://github.com/4aruu/OrionHUD",
+      "https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md",
+      "https://aaronjacobsunil.me",
+      "https://waypoint.aaronjacobsunil.me/og.png",
+      STORE_URL,
+    ]) {
+      expect(allowedRef(good), good).toBe(true);
+    }
+    // The page scan sees every attribute form: protocol-relative src, srcset candidates, single quotes.
+    const planted = unset().replace(
+      "</body>",
+      `<img src="//cdn.example/a.png" srcset="/a.png 1x, //cdn.example/b.png 2x"><a href='https://aaronjacobsunil.me.evil.example'>x</a></body>`,
+    );
+    expect(refs(planted).filter((r) => !allowedRef(r))).toEqual(["//cdn.example/a.png", "//cdn.example/b.png", "https://aaronjacobsunil.me.evil.example"]);
+  });
+
   it("only allowed links leave the page", () => {
-    const allowed = ["https://chromewebstore.google.com/", "https://github.com/4aruu/OrionHUD", "https://aaronjacobsunil.me", "https://waypoint.aaronjacobsunil.me/"];
     for (const page of [unset(), set()]) {
-      const urls = [...page.matchAll(/\b(?:href|src|srcset)\s*=\s*["']?(http[^"'\s>]*)/gi)].map((m) => m[1]!);
-      expect(urls.length).toBeGreaterThan(0);
-      for (const url of urls) expect(allowed.some((a) => url.startsWith(a)), url).toBe(true);
+      const all = refs(page);
+      expect(all.filter((r) => r.startsWith("https://")).length).toBeGreaterThan(0);
+      expect(all.filter((r) => !allowedRef(r))).toEqual([]);
       expect(page).not.toMatch(/<link[^>]*rel="stylesheet"[^>]*href="http/i);
       expect(page).not.toMatch(/<(iframe|embed|object)\b/i);
     }
@@ -137,6 +205,16 @@ describe("landing page", () => {
       at = next;
     }
     expect(count(page, 'class="feature"')).toBe(6);
+    // One <main> holding everything between the site header and the footer.
+    expect(count(page, "<main")).toBe(1);
+    const pos = (needle: string) => page.indexOf(needle);
+    expect(pos("</header>")).toBeGreaterThan(-1);
+    expect(pos("</header>")).toBeLessThan(pos("<main"));
+    for (const inside of ['id="hero-title"', 'id="how"', 'id="features-title"', 'id="faq-title"', 'id="closing-title"']) {
+      expect(pos(inside), inside).toBeGreaterThan(pos("<main"));
+      expect(pos(inside), inside).toBeLessThan(pos("</main>"));
+    }
+    expect(pos("</main>")).toBeLessThan(pos("<footer"));
     expect(count(page, "<details")).toBe(5);
     expect(page).toMatch(/<img[^>]*src="\/panel-after\.png"[^>]*alt="[^"]{40,}"/);
     expect(page).toContain(`href="${LINKS.author}"`);
@@ -178,7 +256,8 @@ describe("night page contrast", () => {
       for (const glow of ["glow-indigo", "glow-violet"]) surfaces.push([`${glow} over ${base}`, over(color(glow), color(base))]);
       surfaces.push([`both glows over ${base}`, over(color("glow-violet"), over(color("glow-indigo"), color(base)))]);
     }
-    for (const fg of ["text", "text-2", "text-3"]) {
+    // "btn" (amber) is text too: the AFTER label (.side-label-after) on the card.
+    for (const fg of ["text", "text-2", "text-3", "btn"]) {
       for (const [where, bg] of surfaces) {
         expect(contrast(color(fg), bg), `${fg} on ${where}`).toBeGreaterThanOrEqual(4.5);
       }

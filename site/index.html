@@ -30,16 +30,17 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="sky">
-    <header class="top wrap">
-      <a class="brand" href="/">
-        <img src="/icon128.png" width="28" height="28" alt="" />
-        <span>Orion Waypoint</span>
-      </a>
-      %HEADER_LINK%
-    </header>
+  <!-- The header overlays the top of .sky (position: absolute) so the hero glows run behind it. -->
+  <header class="top wrap">
+    <a class="brand" href="/">
+      <img src="/icon32.png" srcset="/icon32.png 1x, /icon48.png 2x" width="24" height="24" alt="" />
+      <span>Orion Waypoint</span>
+    </a>
+    %HEADER_LINK%
+  </header>
 
-    <main id="main">
+  <main id="main">
+    <div class="sky">
       <section class="hero wrap" aria-labelledby="hero-title">
         <p class="pill">FOR ALL CHROMIUM-BASED BROWSERS</p>
         <h1 id="hero-title">From busywork back to the breakthrough.</h1>
@@ -91,99 +92,99 @@
           </figure>
         </div>
       </section>
-    </main>
-  </div>
-
-  <section class="band" aria-labelledby="features-title">
-    <div class="wrap">
-      <h2 id="features-title" class="section-title">Built for getting pulled away.</h2>
-      <p class="section-lede">Interruptions are part of the work. Coming back to the plan shouldn't be.</p>
-      <ul class="features">
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M17 3l1.3 2.9 2.9 1.3-2.9 1.3L17 11.4l-1.3-2.9-2.9-1.3 2.9-1.3z" /><circle cx="4.5" cy="19.5" r="1" class="fill" /><circle cx="8" cy="16" r="1.2" class="fill" /><circle cx="11.6" cy="12.4" r="1.4" class="fill" /></svg>
-          </span>
-          <h3>Plan in sight</h3>
-          <p>Your breakthrough, its milestone and the task you're on, always in one view.</p>
-        </li>
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.9-6 3.9v-16a1 1 0 0 1 1-1z" /><path d="M9.5 9.5l1.8 1.8 3.4-3.6" /></svg>
-          </span>
-          <h3>Save points</h3>
-          <p>Step away, switch tasks or close the browser; your place is saved automatically.</p>
-        </li>
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 13.5l-4.5-4.5L9 4.5" /><path d="M4.5 9H15a5 5 0 0 1 0 10h-4" /></svg>
-          </span>
-          <h3>Welcome back</h3>
-          <p>One card shows where you were and the very next step.</p>
-        </li>
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 4h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8L6.5 20v-3.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /><circle cx="8.5" cy="10.3" r="1" class="fill" /><circle cx="12" cy="10.3" r="1" class="fill" /><circle cx="15.5" cy="10.3" r="1" class="fill" /></svg>
-          </span>
-          <h3>AI chats remembered</h3>
-          <p>Claude, ChatGPT and Gemini threads come back with your tabs.</p>
-        </li>
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="4.5" cy="5.5" r="1.3" class="fill" /><circle cx="9" cy="12" r="1.3" class="fill" /><circle cx="13.5" cy="18.5" r="1.3" class="fill" /><path d="M8 5.5h12.5M12.5 12h8M17 18.5h3.5" /></svg>
-          </span>
-          <h3>Keyboard outliner</h3>
-          <p>Break work into milestones and nested tasks without touching the mouse.</p>
-        </li>
-        <li class="feature">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><path d="M12 14.5v2" /></svg>
-          </span>
-          <h3>Private by default</h3>
-          <p>No account, no servers, no tracking. It all stays in your browser.</p>
-        </li>
-      </ul>
     </div>
-  </section>
 
-  <section class="faq wrap" aria-labelledby="faq-title">
-    <h2 id="faq-title" class="section-title">Questions, answered</h2>
-    <div class="faq-list">
-      <details>
-        <summary>Is it free?</summary>
-        <p>Yes. Orion Waypoint is free, with no account to create. Its source code is public on <a href="%GITHUB_URL%">GitHub</a>.</p>
-      </details>
-      <details>
-        <summary>Where is my data stored?</summary>
-        <p>In your browser, on your computer. Your plan and save points live in the extension's own local storage, and Orion Waypoint makes no network requests: no servers, no accounts, no analytics. Data leaves your computer only when you do it, by copying a task summary, exporting a backup or connecting a coding agent. The <a href="%PRIVACY_URL%">privacy policy</a> has the details.</p>
-      </details>
-      <details>
-        <summary>Which browsers does it work on?</summary>
-        <p>Chrome 116 and later, plus Edge, Brave, Opera, Vivaldi and Arc, which can all install from the Chrome Web Store (Opera first needs its "Install Chrome Extensions" add-on). Where a browser has no side panel, such as Arc, Orion Waypoint opens as a small window beside your browser instead. Firefox and Safari aren't supported yet.</p>
-      </details>
-      <details>
-        <summary>Will it slow down my browser?</summary>
-        <p>No. It stays idle until you use it and never injects anything into the pages you visit; the capture box appears only on the tab where you press <kbd>Alt+Shift+S</kbd>. With tab memory on, it notes your current task's tabs every couple of minutes, so even a crash doesn't lose your place.</p>
-      </details>
-      <details>
-        <summary>Does it work with AI chats?</summary>
-        <p>Yes. With tab memory on, each save point remembers your open Claude, ChatGPT, Gemini, Copilot and Perplexity threads as tabs, and one click reopens them with the rest of your work. Orion Waypoint never reads or sends what's in a chat.</p>
-      </details>
-    </div>
-  </section>
-
-  <section class="closing" aria-labelledby="closing-title">
-    <div class="wrap">
-      <h2 id="closing-title">Keep the breakthrough in sight.</h2>
-      <p class="closing-line">Free. No account. Everything stays in your browser.</p>
-      <div class="actions">
-        %STORE_BUTTON%
+    <section class="band" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title" class="section-title">Built for getting pulled away.</h2>
+        <p class="section-lede">Interruptions are part of the work. Coming back to the plan shouldn't be.</p>
+        <ul class="features">
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M17 3l1.3 2.9 2.9 1.3-2.9 1.3L17 11.4l-1.3-2.9-2.9-1.3 2.9-1.3z" /><circle cx="4.5" cy="19.5" r="1" class="fill" /><circle cx="8" cy="16" r="1.2" class="fill" /><circle cx="11.6" cy="12.4" r="1.4" class="fill" /></svg>
+            </span>
+            <h3>Plan in sight</h3>
+            <p>Your breakthrough, its milestone and the task you're on, always in one view.</p>
+          </li>
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.9-6 3.9v-16a1 1 0 0 1 1-1z" /><path d="M9.5 9.5l1.8 1.8 3.4-3.6" /></svg>
+            </span>
+            <h3>Save points</h3>
+            <p>Step away, switch tasks or close the browser; your place is saved automatically.</p>
+          </li>
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 13.5l-4.5-4.5L9 4.5" /><path d="M4.5 9H15a5 5 0 0 1 0 10h-4" /></svg>
+            </span>
+            <h3>Welcome back</h3>
+            <p>One card shows where you were and the very next step.</p>
+          </li>
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 4h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8L6.5 20v-3.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /><circle cx="8.5" cy="10.3" r="1" class="fill" /><circle cx="12" cy="10.3" r="1" class="fill" /><circle cx="15.5" cy="10.3" r="1" class="fill" /></svg>
+            </span>
+            <h3>AI chats remembered</h3>
+            <p>Claude, ChatGPT and Gemini threads come back with your tabs.</p>
+          </li>
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="4.5" cy="5.5" r="1.3" class="fill" /><circle cx="9" cy="12" r="1.3" class="fill" /><circle cx="13.5" cy="18.5" r="1.3" class="fill" /><path d="M8 5.5h12.5M12.5 12h8M17 18.5h3.5" /></svg>
+            </span>
+            <h3>Keyboard outliner</h3>
+            <p>Break work into milestones and nested tasks without touching the mouse.</p>
+          </li>
+          <li class="feature">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><path d="M12 14.5v2" /></svg>
+            </span>
+            <h3>Private by default</h3>
+            <p>No account, no servers, no tracking. It all stays in your browser.</p>
+          </li>
+        </ul>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="faq wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="section-title">Questions, answered</h2>
+      <div class="faq-list">
+        <details>
+          <summary>Is it free?</summary>
+          <p>Yes. Orion Waypoint is free, with no account to create. Its source code is public on <a href="%GITHUB_URL%">GitHub</a>.</p>
+        </details>
+        <details>
+          <summary>Where is my data stored?</summary>
+          <p>In your browser, on your computer. Your plan and save points live in the extension's own local storage, and Orion Waypoint makes no network requests: no servers, no accounts, no analytics. Data leaves your computer only when you do it, by copying a task summary, exporting a backup or connecting a coding agent. The <a href="%PRIVACY_URL%">privacy policy</a> has the details.</p>
+        </details>
+        <details>
+          <summary>Which browsers does it work on?</summary>
+          <p>Chrome 116 and later, plus Edge, Brave, Opera, Vivaldi and Arc, which can all install from the Chrome Web Store (Opera first needs its "Install Chrome Extensions" add-on). Where a browser has no side panel, such as Arc, Orion Waypoint opens as a small window beside your browser instead. Firefox and Safari aren't supported yet.</p>
+        </details>
+        <details>
+          <summary>Will it slow down my browser?</summary>
+          <p>No. It stays idle until you use it and never injects anything into the pages you visit; the capture box appears only on the tab where you press <kbd>Alt+Shift+S</kbd>. With tab memory on, it notes your current task's tabs every couple of minutes, so even a crash doesn't lose your place.</p>
+        </details>
+        <details>
+          <summary>Does it work with AI chats?</summary>
+          <p>Yes. With tab memory on, each save point remembers your open Claude, ChatGPT, Gemini, Copilot and Perplexity threads as tabs, and one click reopens them with the rest of your work. Orion Waypoint never reads or sends what's in a chat.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap">
+        <h2 id="closing-title">Keep the breakthrough in sight.</h2>
+        <p class="closing-line">Free. No account. Everything stays in your browser.</p>
+        <div class="actions">
+          %STORE_BUTTON%
+        </div>
+      </div>
+    </section>
+  </main>
 
   <footer class="foot wrap">
     <a class="brand brand-small" href="/">
-      <img src="/icon32.png" width="20" height="20" alt="" />
+      <img src="/icon32.png" srcset="/icon32.png 1x, /icon48.png 2x" width="20" height="20" alt="" />
       <span>Orion Waypoint</span>
     </a>
     <nav aria-label="Footer">

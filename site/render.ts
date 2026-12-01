@@ -1,4 +1,4 @@
-import { escapeHtml, storeButton, type LINKS } from "./links.ts";
+import { escapeHtml, storeButton, type LINKS } from "./links";
 
 type Links = typeof LINKS;
 
