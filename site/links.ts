@@ -3,8 +3,8 @@
 // the primary button in both calls to action; set it back to null to show the "Coming soon" state.
 export const LINKS = {
   store: "https://chromewebstore.google.com/detail/orion-waypoint/bhodlnoogelalmdpphjllngabcgmbbob" as string | null,
-  github: "https://github.com/4aruu/OrionHUD",
-  privacy: "https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md",
+  github: "https://github.com/4aruu/OrionWaypoint",
+  privacy: "https://github.com/4aruu/OrionWaypoint/blob/main/PRIVACY.md",
   author: "https://aaronjacobsunil.me",
   site: "https://waypoint.aaronjacobsunil.me",
 };

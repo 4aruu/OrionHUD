@@ -39,7 +39,7 @@ const set = () => renderPage(template, { ...LINKS, store: STORE_URL });
 
 describe("storeButton", () => {
   it("rejects non-store URLs", () => {
-    for (const bad of ["https://github.com/4aruu/OrionHUD", "chromewebstore.google.com/detail/x/abc"]) {
+    for (const bad of ["https://github.com/4aruu/OrionWaypoint", "chromewebstore.google.com/detail/x/abc"]) {
       expect(() => storeButton(bad)).toThrow(STORE_ERROR);
     }
     expect(() => storeButton(STORE_URL + "/reviews")).toThrow(STORE_ERROR);
@@ -189,8 +189,8 @@ describe("landing page", () => {
     for (const bad of [
       "https://aaronjacobsunil.me.evil.example",
       "https://aaronjacobsunil.me.evil.example/",
-      "https://github.com/4aruu/OrionHUDx",
-      "https://github.com/4aruu/OrionHUD-fork/blob/main/PRIVACY.md",
+      "https://github.com/4aruu/OrionWaypointx",
+      "https://github.com/4aruu/OrionWaypoint-fork/blob/main/PRIVACY.md",
       "https://github.com/someone/else",
       "//cdn.example/lib.css",
       "/\\cdn.example/lib.css",
@@ -207,8 +207,8 @@ describe("landing page", () => {
       "#how",
       "/",
       "/icon32.png",
-      "https://github.com/4aruu/OrionHUD",
-      "https://github.com/4aruu/OrionHUD/blob/main/PRIVACY.md",
+      "https://github.com/4aruu/OrionWaypoint",
+      "https://github.com/4aruu/OrionWaypoint/blob/main/PRIVACY.md",
       "https://aaronjacobsunil.me",
       "https://waypoint.aaronjacobsunil.me/og.png",
       STORE_URL,
@@ -408,7 +408,7 @@ describe("site:check", () => {
 <meta name="twitter:image" content="https://waypoint.aaronjacobsunil.me/og.png" />
 <link rel="canonical" href="https://waypoint.aaronjacobsunil.me/" />
 <link rel="icon" type="image/png" href="/icon32.png" />
-<link rel="stylesheet" href="/assets/index.css" /></head><body><a href="https://github.com/4aruu/OrionHUD">x</a></body></html>`;
+<link rel="stylesheet" href="/assets/index.css" /></head><body><a href="https://github.com/4aruu/OrionWaypoint">x</a></body></html>`;
 
   function fixture(opts: { html?: string; css?: string; cname?: string | null; og?: boolean; icon?: boolean; extra?: string[] } = {}): string {
     const dir = mkdtempSync(join(tmpdir(), "site-check-"));
