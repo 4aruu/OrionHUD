@@ -113,7 +113,8 @@ describe("launch assets", () => {
     expect(vendors.length).toBeGreaterThan(10); // guards the scan
     // "GitHub Copilot" is covered by "Copilot" as a whole word.
     for (const v of vendors) expect(THIRD_PARTY_BRANDS.some((b) => new RegExp(`(^|[^\\w])${b}(?![\\w])`).test(v)), v).toBe(true);
-    for (const b of ["Claude", "Cursor", "Chrome", "Chromium", "Edge", "Firefox"]) expect(THIRD_PARTY_BRANDS).toContain(b);
+    // ...and the sites and platforms the panel's copy and harness tabs mention.
+    for (const b of ["Claude", "Cursor", "Chrome", "Chromium", "Edge", "Firefox", "GitHub", "MDN", "Mozilla", "Windows"]) expect(THIRD_PARTY_BRANDS).toContain(b);
   });
 
   it("store scenes carry no third-party names; every window runs off the sheet, shot 5 in the light theme", () => {

@@ -23,13 +23,15 @@ export const STORE_SHOTS = [
 /**
  * Third-party names no store image may show (the store reads screenshots as
  * listing metadata, and a first submission was rejected for brand lists):
- * every AI product the panel recognises (src/shared/savePoints.ts AI_HOSTS)
- * and the agents and browsers the panel's copy mentions. Whole words, case-sensitive.
+ * every AI product the panel recognises (src/shared/savePoints.ts AI_HOSTS),
+ * the agents and browsers the panel's copy mentions, and the sites and platforms
+ * in the harness's tabs and the launch story. Whole words, case-sensitive.
  */
 export const THIRD_PARTY_BRANDS = Object.freeze([
   "Claude", "ChatGPT", "OpenAI", "Gemini", "AI Studio", "Copilot", "Perplexity", "DeepSeek", "Grok", "Mistral", "v0", "Bolt",
   "Lovable", "Cursor", "Jules", "Anthropic", "Google", "Microsoft",
   "Chrome", "Chromium", "Edge", "Firefox", "Safari", "Opera", "Brave", "Vivaldi", "Arc",
+  "GitHub", "MDN", "Mozilla", "Windows",
 ]);
 
 export const PROMO_FILE = "promo-small-440x280.png";

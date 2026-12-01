@@ -22,6 +22,8 @@ export async function seedLaunch({ unbranded = false }: LaunchSeedOptions = {}):
   const chat = unbranded
     ? { url: "https://chat.example.com/c/9b2e41", kind: "page" as const, vendor: null, with: "the AI chat" }
     : { url: "https://claude.ai/chat/9b2e41", kind: "ai-thread" as const, vendor: "Claude", with: "Claude" };
+  // The docs tab's title names its site; unbranded, it names the page only.
+  const docsTitle = unbranded ? "structuredClone() - Web API reference" : "structuredClone() - MDN";
 
   const merge = task("Write the merge function", [], {
     status: "ACTIVE",
@@ -41,7 +43,7 @@ export async function seedLaunch({ unbranded = false }: LaunchSeedOptions = {}):
         tabs: [
           { url: chat.url, title: "Merge strategy for concurrent edits", kind: chat.kind, vendor: chat.vendor },
           { url: "https://github.com/acme/sync-engine/pull/87", title: "PR #87 · edit log", kind: "page", vendor: null },
-          { url: "https://developer.mozilla.org/en-US/docs/Web/API/structuredClone", title: "structuredClone() - MDN", kind: "page", vendor: null },
+          { url: "https://developer.mozilla.org/en-US/docs/Web/API/structuredClone", title: docsTitle, kind: "page", vendor: null },
           { url: "https://crdt.tech/", title: "CRDT Resources", kind: "page", vendor: null },
         ],
       },
